@@ -72,7 +72,7 @@ export default function NewProjectModal({ open, onClose, onSubmit }: NewProjectM
               <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1A1A1A", margin: 0, letterSpacing: "-0.01em" }}>
                 New Project
               </h2>
-              <button onClick={onClose} style={{ width: 26, height: 26, borderRadius: 7, border: "1px solid #E8E8E6", background: "white", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#8A8A8A" }}>
+              <button onClick={onClose} style={{ width: 26, height: 26, borderRadius: 7, border: "1px solid #E8E8E6", background: "white", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#6B6B6B" }}>
                 <X size={13} />
               </button>
             </div>
@@ -80,7 +80,7 @@ export default function NewProjectModal({ open, onClose, onSubmit }: NewProjectM
             {/* Scrollable body */}
             <div style={{ padding: "16px 20px 4px", overflowY: "auto", flex: 1 }}>
               {/* Name */}
-              <label style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#7A7A7A", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#6B6B6B", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 Project name
               </label>
               <input
@@ -102,7 +102,7 @@ export default function NewProjectModal({ open, onClose, onSubmit }: NewProjectM
               />
 
               {/* Icon picker */}
-              <label style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#7A7A7A", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#6B6B6B", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 Icon
               </label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6, marginBottom: 16 }}>
@@ -121,7 +121,7 @@ export default function NewProjectModal({ open, onClose, onSubmit }: NewProjectM
                         cursor: "pointer", transition: "all 0.1s",
                       }}
                     >
-                      <Icon size={15} style={{ color: active ? "white" : "#8A8A8A" }} />
+                      <Icon size={15} style={{ color: active ? "white" : "#5A5A5A" }} />
                     </button>
                   );
                 })}

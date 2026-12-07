@@ -50,12 +50,12 @@ export default function EngagementChart() {
             />
             <XAxis
               dataKey="month"
-              tick={{ fontSize: 11, fill: "#ABABAB", fontFamily: FONT }}
+              tick={{ fontSize: 12, fill: "#ABABAB", fontFamily: FONT }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: "#ABABAB", fontFamily: FONT }}
+              tick={{ fontSize: 12, fill: "#ABABAB", fontFamily: FONT }}
               axisLine={false}
               tickLine={false}
             />
@@ -93,11 +93,11 @@ export default function EngagementChart() {
         </ResponsiveContainer>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#9A9A9A" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B6B6B" }}>
           <div style={{ width: 20, height: 2, background: "#C8956C", borderRadius: 2 }} />
           Views
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#B0B0B0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B6B6B" }}>
           <div style={{ width: 20, height: 2, background: "#D8D8D6", borderRadius: 2 }} />
           Edits
         </div>

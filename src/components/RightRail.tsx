@@ -1,57 +1,11 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Bookmark, Edit3, Trash2, Mail, Power, Share2, Copy, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { X, Bookmark, Trash2, Mail, Share2, Copy, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { docCategories, type FileItem } from "../data/mockData";
+import { toast, usePersisted } from "./kit";
 
-const sprintFiles = [
-  {
-    id: "1",
-    filename: "task-api-spec-v1.2.pdf",
-    sharedBy: "Sarah M.",
-    size: "18 KB",
-    createdDate: "June 28, 2025",
-    createdTime: "3:46 PM",
-  },
-  {
-    id: "2",
-    filename: "sprint-27-retro-notes.md",
-    sharedBy: "Ahsan R.",
-    size: "320 KB",
-    createdDate: "July 1, 2025",
-    createdTime: "11:02 AM",
-  },
-  {
-    id: "3",
-    filename: "figma-handoff-checklist.xlsx",
-    sharedBy: "Farah T.",
-    size: "95 KB",
-    createdDate: "June 25, 2025",
-    createdTime: "9:15 AM",
-  },
-  {
-    id: "4",
-    filename: "real-time-sync-architecture.drawio",
-    sharedBy: "Mehdi H.",
-    size: "1.2 MB",
-    createdDate: "June 24, 2025",
-    createdTime: "1:37 PM",
-  },
-  {
-    id: "5",
-    filename: "user-persona-beta-group-a.pdf",
-    sharedBy: "Sarah M.",
-    size: "540 KB",
-    createdDate: "July 3, 2025",
-    createdTime: "9:50 AM",
-  },
-];
-
-const toolbarIcons = [
-  { icon: Bookmark, label: "Bookmark" },
-  { icon: Edit3, label: "Edit" },
-  { icon: Trash2, label: "Delete" },
-  { icon: Mail, label: "Email" },
-  { icon: Power, label: "Power" },
-  { icon: Share2, label: "Share" },
-];
+const archive = docCategories.find((c) => c.id === "sprint-archives") ?? docCategories[0];
 
 interface RightRailProps {
   collapsed: boolean;
@@ -61,18 +15,44 @@ interface RightRailProps {
 }
 
 export default function RightRail({ collapsed, onToggleCollapse, mobileOpen, onClose }: RightRailProps) {
+  const navigate = useNavigate();
+  const [files, setFiles] = useState<FileItem[]>(archive.recentFiles);
+  const [selectedId, setSelectedId] = useState<string>(archive.recentFiles[0]?.id ?? "");
+  const [saved, setSaved] = usePersisted<string[]>("rail:bookmarks", []);
+  const sel = files.find((f) => f.id === selectedId) ?? null;
+  const linkFor = (f: FileItem) => `${location.origin}${location.pathname}#/files/${f.id}`;
+
+  const copyLink = (f: FileItem) => {
+    navigator.clipboard?.writeText(linkFor(f)).catch(() => {});
+    toast("Link copied");
+  };
+  const actions = [
+    { icon: Bookmark, label: sel && saved.includes(sel.id) ? "Remove bookmark" : "Bookmark", active: !!sel && saved.includes(sel.id), run: (f: FileItem) => { const on = saved.includes(f.id); setSaved(on ? saved.filter((x) => x !== f.id) : [...saved, f.id]); toast(on ? "Bookmark removed" : "Bookmarked"); } },
+    { icon: Share2, label: "Copy share link", run: copyLink },
+    { icon: Mail, label: "Email file", run: (f: FileItem) => { location.href = `mailto:?subject=${encodeURIComponent(f.filename)}&body=${encodeURIComponent(linkFor(f))}`; } },
+    { icon: Trash2, label: "Delete", run: (f: FileItem) => {
+        const prev = files;
+        setFiles(files.filter((x) => x.id !== f.id));
+        setSelectedId(files.find((x) => x.id !== f.id)?.id ?? "");
+        toast(`${f.filename} deleted`, { label: "Undo", onClick: () => { setFiles(prev); setSelectedId(f.id); } });
+      } },
+  ];
+
   const railContent = (
     <div className="flex flex-col h-full p-4">
-      {/* Icon Toolbar */}
-      <div className="flex items-center gap-2 border border-warm-gray-200 rounded-[13px] px-2 py-1.5 mb-4 shrink-0">
-        {toolbarIcons.map((item) => (
+      {/* Toolbar acts on the selected file */}
+      <div className="flex items-center gap-1 border border-warm-gray-200 rounded-[13px] px-2 py-1.5 mb-4 shrink-0">
+        {actions.map((a) => (
           <button
-            key={item.label}
-            title={item.label}
-            aria-label={item.label}
-            className="w-[32px] h-[32px] flex items-center justify-center rounded-[10px] text-[#6B6B6B] hover:bg-[#F3F3F3] transition-colors"
+            key={a.label}
+            title={sel ? `${a.label}: ${sel.filename}` : a.label}
+            aria-label={a.label}
+            aria-pressed={a.icon === Bookmark ? a.active : undefined}
+            disabled={!sel}
+            onClick={() => sel && a.run(sel)}
+            className={`w-9 h-9 flex items-center justify-center rounded-[10px] hover:bg-[#F3F3F3] transition-colors disabled:opacity-40 ${a.active ? "text-[#1A1A1A] bg-[#F3F3F3]" : "text-[#5A5A5A]"}`}
           >
-            <item.icon size={14} />
+            <a.icon size={15} fill={a.active ? "currentColor" : "none"} />
           </button>
         ))}
         <div className="flex-1" />
@@ -80,75 +60,67 @@ export default function RightRail({ collapsed, onToggleCollapse, mobileOpen, onC
           onClick={onToggleCollapse}
           title="Collapse panel"
           aria-label="Collapse panel"
-          className="w-[32px] h-[32px] flex items-center justify-center rounded-[10px] text-[#9A9A9A] hover:bg-[#F3F3F3] transition-colors"
+          className="hidden lg:flex w-9 h-9 items-center justify-center rounded-[10px] text-[#5A5A5A] hover:bg-[#F3F3F3] transition-colors"
         >
-          <PanelRightClose size={14} />
+          <PanelRightClose size={15} />
+        </button>
+        <button onClick={onClose} className="lg:hidden w-9 h-9 flex items-center justify-center rounded-[10px] hover:bg-[#F3F3F3] text-[#5A5A5A]" aria-label="Close panel">
+          <X size={16} />
         </button>
       </div>
 
-      {/* Header */}
       <div className="mb-3 shrink-0">
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="font-bold text-[17px] text-warm-gray-900 leading-tight">
-            Sprint Archives
-          </h2>
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1 rounded-lg hover:bg-warm-gray-100 text-warm-gray-500"
-            aria-label="Close panel"
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <p className="text-[12px] leading-relaxed text-warm-gray-500">
-          Past sprint plans, retrospectives, and key decisions for tracking team
-          velocity and iteration history.
+        <h2 className="font-bold text-[17px] text-warm-gray-900 leading-tight mb-1">{archive.title}</h2>
+        <p className="text-[12px] leading-relaxed text-[#5A5A5A]">
+          Past sprint plans, retrospectives and key decisions. Select a file, then use the toolbar above.
         </p>
         <div className="mt-3 border-t border-warm-gray-200" />
       </div>
 
-      {/* Scrollable file list */}
       <div className="flex-1 overflow-y-auto space-y-[10px] pr-0.5 min-h-0">
-        {sprintFiles.map((file, i) => (
-          <motion.div
-            key={file.id}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + i * 0.05, duration: 0.25 }}
-            className="border border-warm-gray-200 rounded-[15px] p-3 bg-white hover:border-warm-gray-300 transition-all duration-150 cursor-pointer"
-          >
-            <p className="font-semibold text-[13px] text-warm-gray-800 truncate mb-2">
-              {file.filename}
-            </p>
-            <div className="space-y-0.5 mb-3">
-              <p className="text-[12px] text-warm-gray-400">
-                Shared By:{" "}
-                <span className="text-warm-gray-600">{file.sharedBy}</span>
+        {files.length === 0 && <p className="text-[13px] text-[#5A5A5A] py-6 text-center">No files left in this archive.</p>}
+        {files.map((file, i) => {
+          const isSel = file.id === selectedId;
+          return (
+            <motion.div
+              key={file.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 + i * 0.04, duration: 0.22 }}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSel}
+              onClick={() => setSelectedId(file.id)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedId(file.id); } }}
+              className={`border rounded-[15px] p-3 bg-white transition-all duration-150 cursor-pointer ${isSel ? "border-[#1A1A1A]" : "border-warm-gray-200 hover:border-warm-gray-300"}`}
+            >
+              <p className="font-semibold text-[13px] text-warm-gray-800 truncate mb-2 flex items-center gap-1.5">
+                {saved.includes(file.id) && <Bookmark size={12} fill="currentColor" className="shrink-0" aria-label="Bookmarked" />}
+                <span className="truncate">{file.filename}</span>
               </p>
-              <p className="text-[12px] text-warm-gray-400">
-                Size: <span className="text-warm-gray-600">{file.size}</span>
-              </p>
-              <p className="text-[12px] text-warm-gray-400">
-                Created Time:{" "}
-                <span className="text-warm-gray-600">
-                  {file.createdDate} • {file.createdTime}
-                </span>
-              </p>
-            </div>
-            <div className="flex items-center justify-between">
-              <button className="h-[27px] px-3 rounded-full border border-warm-gray-200 text-[12px] text-warm-gray-600 hover:bg-warm-gray-100 transition-colors">
-                Details
-              </button>
-              <button
-                className="w-6 h-6 flex items-center justify-center rounded-[9px] border border-warm-gray-200 text-warm-gray-400 hover:bg-warm-gray-100 transition-colors"
-                aria-label="Copy"
-                title="Copy"
-              >
-                <Copy size={11} />
-              </button>
-            </div>
-          </motion.div>
-        ))}
+              <div className="space-y-0.5 mb-3 text-[12px] text-[#5A5A5A]">
+                <p>Shared by <span className="text-[#1A1A1A]">{file.sharedBy}</span> · {file.size}</p>
+                <p>{file.createdTime}</p>
+              </div>
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={(e) => { e.stopPropagation(); navigate(`/files/${file.id}`); onClose(); }}
+                  className="h-8 px-3 rounded-full border border-warm-gray-200 text-[12px] text-[#3A3A3A] hover:bg-warm-gray-100 transition-colors"
+                >
+                  Details
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); copyLink(file); }}
+                  className="w-8 h-8 flex items-center justify-center rounded-[9px] border border-warm-gray-200 text-[#5A5A5A] hover:bg-warm-gray-100 transition-colors"
+                  aria-label={`Copy link to ${file.filename}`}
+                  title="Copy link"
+                >
+                  <Copy size={13} />
+                </button>
+              </div>
+            </motion.div>
+          );
+        })}
       </div>
     </div>
   );
@@ -180,7 +152,7 @@ export default function RightRail({ collapsed, onToggleCollapse, mobileOpen, onC
             onClick={onToggleCollapse}
             title="Open panel"
             aria-label="Open panel"
-            className="hidden lg:flex fixed right-3 top-3 z-20 w-8 h-8 items-center justify-center rounded-[10px] bg-white border border-[#E8E8E6] text-[#9A9A9A] hover:text-[#4A4A4A] hover:border-[#C0C0BE] transition-colors"
+            className="hidden lg:flex fixed right-3 top-3 z-20 w-9 h-9 items-center justify-center rounded-[10px] bg-white border border-[#E8E8E6] text-[#5A5A5A] hover:text-[#4A4A4A] hover:border-[#C0C0BE] transition-colors"
           >
             <PanelRightOpen size={15} strokeWidth={1.5} />
           </motion.button>

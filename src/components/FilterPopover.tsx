@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Filter, X } from "lucide-react";
 
 const fileTypes = ["FIG", "PDF", "MD", "XLSX", "DRAWIO", "TXT"];
-const sharedByOptions = ["Emir", "Farhan", "Sarah", "Mehdi", "Lina", "Client"];
+const sharedByOptions = ["Emirkan", "Farah", "Sarah", "Mehdi", "Lina", "Client"];
 const dateRanges = ["Last 7 days", "Last 30 days", "Last 90 days"];
 
 export interface FilterState {
@@ -74,7 +74,7 @@ export default function FilterPopover({ filters, onApply, onReset }: FilterPopov
               <h3 className="font-semibold text-sm text-warm-gray-800">Filters</h3>
               <button
                 onClick={() => setOpen(false)}
-                className="p-1 rounded-lg hover:bg-warm-gray-100 text-warm-gray-400"
+                className="p-1 rounded-lg hover:bg-warm-gray-100 text-warm-gray-600"
                 aria-label="Close filters"
               >
                 <X size={14} />
@@ -83,7 +83,7 @@ export default function FilterPopover({ filters, onApply, onReset }: FilterPopov
 
             {/* File type */}
             <div className="mb-4">
-              <p className="text-xs font-medium text-warm-gray-500 mb-2">File Type</p>
+              <p className="text-[12px] font-medium text-warm-gray-600 mb-2">File Type</p>
               <div className="flex flex-wrap gap-1.5">
                 {fileTypes.map((t) => (
                   <button
@@ -96,7 +96,7 @@ export default function FilterPopover({ filters, onApply, onReset }: FilterPopov
                           : [...p.types, t],
                       }));
                     }}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors
+                    className={`px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors
                       ${local.types.includes(t)
                         ? "bg-accent text-white"
                         : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
@@ -110,7 +110,7 @@ export default function FilterPopover({ filters, onApply, onReset }: FilterPopov
 
             {/* Shared by */}
             <div className="mb-4">
-              <p className="text-xs font-medium text-warm-gray-500 mb-2">Shared By</p>
+              <p className="text-[12px] font-medium text-warm-gray-600 mb-2">Shared By</p>
               <select
                 value={local.sharedBy}
                 onChange={(e) => setLocal((p) => ({ ...p, sharedBy: e.target.value }))}
@@ -125,13 +125,13 @@ export default function FilterPopover({ filters, onApply, onReset }: FilterPopov
 
             {/* Date range */}
             <div className="mb-4">
-              <p className="text-xs font-medium text-warm-gray-500 mb-2">Date Range</p>
+              <p className="text-[12px] font-medium text-warm-gray-600 mb-2">Date Range</p>
               <div className="flex flex-wrap gap-1.5">
                 {dateRanges.map((d) => (
                   <button
                     key={d}
                     onClick={() => setLocal((p) => ({ ...p, dateRange: p.dateRange === d ? "" : d }))}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors
+                    className={`px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors
                       ${local.dateRange === d
                         ? "bg-accent text-white"
                         : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"

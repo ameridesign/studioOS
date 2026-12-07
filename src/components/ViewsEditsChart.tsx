@@ -55,7 +55,7 @@ export default function ViewsEditsChart() {
       </div>
       <div style={{ display: "flex", justifyContent: "center", gap: 28, marginTop: 4 }}>
         <div style={{ textAlign: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#9A9A9A", marginBottom: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B6B6B", marginBottom: 4 }}>
             <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#1A1A1A", display: "inline-block" }} />
             Views
           </div>
@@ -64,7 +64,7 @@ export default function ViewsEditsChart() {
           </p>
         </div>
         <div style={{ textAlign: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#9A9A9A", marginBottom: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B6B6B", marginBottom: 4 }}>
             <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#DDDDD8", display: "inline-block" }} />
             Edits
           </div>

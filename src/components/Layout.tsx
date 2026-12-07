@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { PanelRightOpen, Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
 import RightRail from "./RightRail";
@@ -13,7 +13,12 @@ export default function Layout() {
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
   const [railMobileOpen, setRailMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const { pathname } = useLocation();
+  // The files rail helps on Home and Docs; elsewhere it steals width from tables and boards.
+  const railSection = pathname === "/" || pathname.startsWith("/docs") ? "files" : "work";
+  const [railPref, setRailPref] = useState<Record<string, boolean>>({});
+  const railCollapsed = railPref[railSection] ?? railSection === "work";
+  const setRailCollapsed = (f: (v: boolean) => boolean) => setRailPref((p) => ({ ...p, [railSection]: f(railCollapsed) }));
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [projects, setProjects] = useState<Project[]>(initialProjects);
 

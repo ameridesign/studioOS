@@ -81,7 +81,7 @@ export default function CategoryDrawer({ category, onClose }: CategoryDrawerProp
                   <h2 style={{ fontSize: 20, fontWeight: 500, color: "#1A1A1A", margin: "0 0 6px", letterSpacing: "-0.015em" }}>
                     {category.title}
                   </h2>
-                  <p style={{ fontSize: 13, color: "#8A8A8A", lineHeight: 1.5, margin: 0 }}>
+                  <p style={{ fontSize: 13, color: "#6B6B6B", lineHeight: 1.5, margin: 0 }}>
                     {category.description}
                   </p>
                 </div>
@@ -91,7 +91,7 @@ export default function CategoryDrawer({ category, onClose }: CategoryDrawerProp
                   style={{
                     width: 30, height: 30, borderRadius: 8, border: "1px solid #E8E8E6",
                     background: "white", display: "flex", alignItems: "center", justifyContent: "center",
-                    cursor: "pointer", flexShrink: 0, color: "#8A8A8A",
+                    cursor: "pointer", flexShrink: 0, color: "#6B6B6B",
                   }}
                 >
                   <X size={15} />
@@ -102,7 +102,7 @@ export default function CategoryDrawer({ category, onClose }: CategoryDrawerProp
               <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px 24px" }}>
 
                 {/* Quick actions */}
-                <p style={{ fontSize: 11, fontWeight: 600, color: "#B0B0B0", letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 10px" }}>
+                <p style={{ fontSize: 12, fontWeight: 600, color: "#6B6B6B", letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 10px" }}>
                   Quick Actions
                 </p>
                 <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
@@ -119,14 +119,14 @@ export default function CategoryDrawer({ category, onClose }: CategoryDrawerProp
                       onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#F8F8F7"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "white"; }}
                     >
-                      <a.icon size={14} style={{ color: "#7A7A7A" }} />
+                      <a.icon size={14} style={{ color: "#6B6B6B" }} />
                       {a.label}
                     </button>
                   ))}
                 </div>
 
                 {/* Recent files */}
-                <p style={{ fontSize: 11, fontWeight: 600, color: "#B0B0B0", letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 10px" }}>
+                <p style={{ fontSize: 12, fontWeight: 600, color: "#6B6B6B", letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 10px" }}>
                   Recent Files ({category.recentFiles.length})
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -153,13 +153,13 @@ export default function CategoryDrawer({ category, onClose }: CategoryDrawerProp
                       }}
                     >
                       <div style={{ width: 32, height: 32, borderRadius: 8, background: "#F4F4F2", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                        <FileText size={14} style={{ color: "#8A8A8A" }} />
+                        <FileText size={14} style={{ color: "#6B6B6B" }} />
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", margin: "0 0 2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {file.filename}
                         </p>
-                        <p style={{ fontSize: 11, color: "#B0B0B0", margin: 0 }}>
+                        <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>
                           {file.sharedBy} · {file.size} · {file.createdTime}
                         </p>
                       </div>
@@ -168,7 +168,7 @@ export default function CategoryDrawer({ category, onClose }: CategoryDrawerProp
                 </div>
 
                 {/* Footer */}
-                <p style={{ fontSize: 12, color: "#B0B0B0", marginTop: 16, marginBottom: 0 }}>
+                <p style={{ fontSize: 12, color: "#6B6B6B", marginTop: 16, marginBottom: 0 }}>
                   {category.filesCount} files total
                 </p>
               </div>

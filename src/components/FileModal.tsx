@@ -44,7 +44,7 @@ export default function FileModal({ file, onClose }: FileModalProps) {
               </div>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-xl hover:bg-warm-gray-100 text-warm-gray-500 transition-colors"
+                className="p-1.5 rounded-xl hover:bg-warm-gray-100 text-warm-gray-600 transition-colors"
                 aria-label="Close modal"
               >
                 <X size={16} />
@@ -54,7 +54,7 @@ export default function FileModal({ file, onClose }: FileModalProps) {
             <div className="p-5 space-y-4">
               <div>
                 <p className="font-semibold text-warm-gray-800 text-sm">{file.filename}</p>
-                <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${typeColors[file.type] ?? "bg-gray-100 text-gray-700"}`}>
+                <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[12px] font-semibold ${typeColors[file.type] ?? "bg-gray-100 text-gray-700"}`}>
                   {file.type}
                 </span>
               </div>
@@ -66,7 +66,7 @@ export default function FileModal({ file, onClose }: FileModalProps) {
                   { label: "Created", value: file.createdTime },
                 ].map((row) => (
                   <div key={row.label} className="flex justify-between items-center text-sm">
-                    <span className="text-warm-gray-500">{row.label}</span>
+                    <span className="text-warm-gray-600">{row.label}</span>
                     <span className="font-medium text-warm-gray-700">{row.value}</span>
                   </div>
                 ))}

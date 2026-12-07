@@ -16,8 +16,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Plus,
-  MoreHorizontal,
-  ArrowLeftRight,
+    ArrowLeftRight,
   X,
   LayoutGrid,
   PenTool,
@@ -25,7 +24,11 @@ import {
   LogOut,
   CreditCard,
   PanelLeftOpen,
+  Inbox,
+  Briefcase,
 } from "lucide-react";
+import { useInbox } from "../data/studio";
+import { toast } from "./kit";
 import NewProjectModal from "./NewProjectModal";
 import { PROJECT_ICON_MAP } from "../lib/projectIcons";
 import type { Project } from "../data/mockData";
@@ -35,6 +38,7 @@ const SIDEBAR_FONT =
 
 const essentialItems = [
   { icon: Home, label: "Home", path: "/" },
+  { icon: Inbox, label: "Inbox", path: "/inbox" },
   { icon: CheckSquare, label: "Tasks", path: "/tasks" },
   { icon: Calendar, label: "Calendar", path: "/calendar" },
   { icon: Users, label: "Team", path: "/team" },
@@ -49,9 +53,14 @@ const supportItems = [
   { icon: GitBranch, label: "Releases", path: "/releases" },
 ];
 
+const managementItems = [
+  { icon: Briefcase, label: "Clients", path: "/clients" },
+  { icon: CreditCard, label: "Billing & Plan", path: "/billing" },
+];
+
 const appItems = [
-  { label: "Trello", icon: LayoutGrid, color: "#0079bf" },
-  { label: "Figma", icon: PenTool, color: "#a259ff" },
+  { label: "Trello", icon: LayoutGrid, color: "#0079bf", path: "/apps/trello" },
+  { label: "Figma", icon: PenTool, color: "#a259ff", path: "/apps/figma" },
 ];
 
 // All searchable items flattened
@@ -69,7 +78,8 @@ interface SidebarProps {
 export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClose, projects, onAddProject }: SidebarProps) {
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
-  const [managementOpen, setManagementOpen] = useState(false);
+  const [managementOpen, setManagementOpen] = useState(true);
+  const unread = useInbox().filter((i) => !i.read).length;
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -77,7 +87,9 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
   const allSearchItems = useMemo(() => [
     ...essentialItems.map((i) => ({ label: i.label, path: i.path, type: "nav" as const, icon: i.icon })),
     ...projects.map((p) => ({ label: p.name, path: `/projects/${p.id}`, type: "project" as const, icon: PROJECT_ICON_MAP[p.iconKey] ?? PROJECT_ICON_MAP["building2"] })),
+    ...managementItems.map((i) => ({ label: i.label, path: i.path, type: "nav" as const, icon: i.icon })),
     ...supportItems.map((i) => ({ label: i.label, path: i.path, type: "nav" as const, icon: i.icon })),
+    { label: "Profile", path: "/profile", type: "nav" as const, icon: User },
   ], [projects]);
 
   const searchResults = searchQuery.trim()
@@ -133,17 +145,17 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           className="w-full bg-white border border-[#E8E8E6] rounded-[15px] px-[11px] py-[10px] flex items-center gap-[10px] hover:bg-[#F6F6F4] transition-colors text-left"
         >
           <div className="w-7 h-7 rounded-full bg-[#2A2A2A] flex items-center justify-center shrink-0">
-            <span className="text-white font-semibold text-[10px] leading-none">EE</span>
+            <span className="text-white font-semibold text-[12px] leading-none">EE</span>
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-[13px] leading-tight text-[#2A2A2A] truncate">
               Emirkan Erkara
             </p>
-            <p className="text-[11px] leading-tight text-[#9A9A9A] truncate mt-0.5">
+            <p className="text-[12px] leading-tight text-[#6B6B6B] truncate mt-0.5">
               Independent Product Des...
             </p>
           </div>
-          <ArrowLeftRight size={14} strokeWidth={1.5} className="text-[#9A9A9A] shrink-0" />
+          <ArrowLeftRight size={14} strokeWidth={1.5} className="text-[#6B6B6B] shrink-0" />
         </button>
 
         {/* Account Overlay */}
@@ -158,15 +170,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             >
               <div className="px-3 py-2 border-b border-[#F0F0EE]">
                 <p className="text-[13px] font-semibold text-[#2A2A2A]">Emirkan Erkara</p>
-                <p className="text-[11px] text-[#9A9A9A] mt-0.5">emirkan@ameridesign.com</p>
+                <p className="text-[12px] text-[#6B6B6B] mt-0.5">emirkan@ameridesign.com</p>
               </div>
               <div className="py-1">
-                <AccountMenuItem icon={User} label="View Profile" onClick={() => setAccountOpen(false)} />
-                <AccountMenuItem icon={CreditCard} label="Billing & Plan" onClick={() => setAccountOpen(false)} />
+                <AccountMenuItem icon={User} label="View Profile" onClick={() => { setAccountOpen(false); navigate("/profile"); onClose(); }} />
+                <AccountMenuItem icon={CreditCard} label="Billing & Plan" onClick={() => { setAccountOpen(false); navigate("/billing"); onClose(); }} />
                 <AccountMenuItem icon={Settings} label="Settings" onClick={() => { setAccountOpen(false); navigate("/settings"); onClose(); }} />
               </div>
               <div className="border-t border-[#F0F0EE] py-1">
-                <AccountMenuItem icon={LogOut} label="Sign Out" danger onClick={() => setAccountOpen(false)} />
+                <AccountMenuItem icon={LogOut} label="Sign Out" danger onClick={() => { setAccountOpen(false); toast("Sign out is disabled in this demo"); }} />
               </div>
             </motion.div>
           )}
@@ -178,7 +190,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         <div className={`flex items-center gap-[10px] h-9 px-3 rounded-[13px] text-[13px] transition-colors ${
           searchFocused ? "bg-white border border-[#E8E8E6]" : "bg-[#ECEAE7] border border-transparent"
         }`}>
-          <Search size={16} strokeWidth={1.5} className="text-[#9A9A9A] shrink-0" />
+          <Search size={16} strokeWidth={1.5} className="text-[#6B6B6B] shrink-0" />
           <input
             type="text"
             placeholder="Search"
@@ -189,15 +201,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               if (e.key === "Escape") { setSearchQuery(""); setSearchFocused(false); }
               if (e.key === "Enter" && searchResults.length > 0) handleSearchSelect(searchResults[0].path);
             }}
-            className="flex-1 bg-transparent outline-none text-[#2A2A2A] placeholder-[#9A9A9A] text-[13px]"
+            className="flex-1 h-full bg-transparent outline-none text-[#2A2A2A] placeholder-[#6B6B6B] text-[13px]"
             aria-label="Search"
           />
           {searchQuery ? (
-            <button onClick={() => setSearchQuery("")} className="text-[#9A9A9A] hover:text-[#6F6F6F]">
+            <button onClick={() => setSearchQuery("")} className="text-[#6B6B6B] hover:text-[#6F6F6F]">
               <X size={12} strokeWidth={2} />
             </button>
           ) : (
-            <span className="text-[10px] text-[#B0B0B0]">⌘F</span>
+            <span className="text-[12px] text-[#6B6B6B]">⌘F</span>
           )}
         </div>
 
@@ -219,15 +231,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                     className="w-full flex items-center gap-[10px] h-[35px] px-3 text-[13px] text-[#2A2A2A] hover:bg-[#F6F6F4] transition-colors text-left"
                   >
                     {item.type === "project" ? (
-                      (() => { const ProjIcon = (item as { icon: React.ComponentType<{size?:number;className?:string}> }).icon; return <ProjIcon size={13} className="text-[#8A8A8A] shrink-0" />; })()
+                      (() => { const ProjIcon = (item as { icon: React.ComponentType<{size?:number;className?:string}> }).icon; return <ProjIcon size={13} className="text-[#6B6B6B] shrink-0" />; })()
                     ) : (
-                      <item.icon size={14} strokeWidth={1.5} className="text-[#9A9A9A] shrink-0" />
+                      <item.icon size={14} strokeWidth={1.5} className="text-[#6B6B6B] shrink-0" />
                     )}
                     <span>{item.label}</span>
                   </button>
                 ))
               ) : (
-                <p className="px-3 py-2 text-[12px] text-[#B0B0B0]">No results for "{searchQuery}"</p>
+                <p className="px-3 py-2 text-[12px] text-[#6B6B6B]">No results for "{searchQuery}"</p>
               )}
             </motion.div>
           )}
@@ -252,7 +264,10 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               aria-label={item.label}
             >
               <item.icon size={18} strokeWidth={1.5} />
-              <span>{item.label}</span>
+              <span className="flex-1">{item.label}</span>
+              {item.path === "/inbox" && unread > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#1A1A1A] text-white text-[12px] leading-5 text-center font-medium" aria-label={`${unread} unread`}>{unread}</span>
+              )}
             </NavLink>
           ))}
         </div>
@@ -267,18 +282,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           <div className="flex items-center justify-between px-[11px] mb-2">
             <button
               onClick={() => setProjectsOpen(!projectsOpen)}
-              className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.08em] text-[#9A9A9A] hover:text-[#6F6F6F] transition-colors"
+              className="flex items-center gap-1.5 h-8 text-[12px] uppercase tracking-[0.08em] text-[#6B6B6B] hover:text-[#6F6F6F] transition-colors"
               aria-label="Toggle projects"
             >
               {projectsOpen ? <ChevronDown size={12} strokeWidth={1.5} /> : <ChevronRight size={12} strokeWidth={1.5} />}
               <span>Projects</span>
             </button>
             <div className="flex items-center gap-1">
-              <button onClick={() => setNewProjectOpen(true)} className="w-6 h-6 flex items-center justify-center rounded-lg text-[#9A9A9A] hover:bg-[#E8E8E6] transition-colors" aria-label="Add project">
-                <Plus size={14} strokeWidth={1.5} />
-              </button>
-              <button className="w-6 h-6 flex items-center justify-center rounded-lg text-[#9A9A9A] hover:bg-[#E8E8E6] transition-colors" aria-label="More options">
-                <MoreHorizontal size={14} strokeWidth={1.5} />
+              <button onClick={() => setNewProjectOpen(true)} className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6B6B6B] hover:bg-[#E8E8E6] transition-colors" aria-label="Add project" title="New project">
+                <Plus size={15} strokeWidth={1.75} />
               </button>
             </div>
           </div>
@@ -305,7 +317,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                         }`}
                       aria-label={project.name}
                     >
-                      <ProjIcon size={13} className="shrink-0 text-[#8A8A8A]" />
+                      <ProjIcon size={13} className="shrink-0 text-[#6B6B6B]" />
                       <span>{project.name}</span>
                     </NavLink>
                   );
@@ -320,18 +332,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           <div className="flex items-center justify-between px-[11px] mb-2">
             <button
               onClick={() => setManagementOpen(!managementOpen)}
-              className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.08em] text-[#9A9A9A] hover:text-[#6F6F6F] transition-colors"
+              className="flex items-center gap-1.5 h-8 text-[12px] uppercase tracking-[0.08em] text-[#6B6B6B] hover:text-[#6F6F6F] transition-colors"
               aria-label="Toggle management"
             >
               {managementOpen ? <ChevronDown size={12} strokeWidth={1.5} /> : <ChevronRight size={12} strokeWidth={1.5} />}
               <span>Management</span>
             </button>
             <div className="flex items-center gap-1">
-              <button className="w-6 h-6 flex items-center justify-center rounded-lg text-[#9A9A9A] hover:bg-[#E8E8E6] transition-colors" aria-label="Add management item">
-                <Plus size={14} strokeWidth={1.5} />
-              </button>
-              <button className="w-6 h-6 flex items-center justify-center rounded-lg text-[#9A9A9A] hover:bg-[#E8E8E6] transition-colors" aria-label="More options">
-                <MoreHorizontal size={14} strokeWidth={1.5} />
+              <button onClick={() => { navigate("/clients?new=1"); onClose(); }} className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6B6B6B] hover:bg-[#E8E8E6] transition-colors" aria-label="Add client" title="New client">
+                <Plus size={15} strokeWidth={1.75} />
               </button>
             </div>
           </div>
@@ -344,7 +353,23 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden"
               >
-                <p className="px-[11px] py-2 text-[12px] text-[#B0B0B0] italic">No items yet</p>
+                <div className="space-y-[1px]">
+                  {managementItems.map((item) => (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      onClick={onClose}
+                      className={`flex items-center gap-[10px] h-[35px] px-[11px] rounded-[11px] text-[13px] transition-all duration-100
+                        ${isActive(item.path)
+                          ? "bg-white border border-[#E8E8E6] text-[#2A2A2A] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                          : "border border-transparent text-[#6F6F6F] hover:bg-white/60 font-normal"
+                        }`}
+                    >
+                      <item.icon size={18} strokeWidth={1.5} />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  ))}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -378,9 +403,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           <SectionLabel>Apps</SectionLabel>
           <div className="space-y-[1px]">
             {appItems.map((app) => (
-              <div
+              <NavLink
                 key={app.label}
-                className="flex items-center gap-[10px] h-[35px] px-[11px] rounded-[11px] text-[13px] text-[#6F6F6F] border border-transparent hover:bg-white/60 transition-all duration-100 cursor-pointer"
+                to={app.path}
+                onClick={onClose}
+                className={`flex items-center gap-[10px] h-[35px] px-[11px] rounded-[11px] text-[13px] transition-all duration-100 ${isActive(app.path) ? "bg-white border border-[#E8E8E6] text-[#2A2A2A] font-medium" : "text-[#6F6F6F] border border-transparent hover:bg-white/60"}`}
               >
                 <span
                   className="w-[18px] h-[18px] rounded-[4px] shrink-0 flex items-center justify-center"
@@ -389,7 +416,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                   <app.icon size={11} strokeWidth={1.5} className="text-white" />
                 </span>
                 <span>{app.label}</span>
-              </div>
+              </NavLink>
             ))}
           </div>
         </div>
@@ -417,7 +444,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               <button
                 onClick={onToggleCollapse}
                 title="Expand sidebar"
-                className="w-10 h-10 flex items-center justify-center rounded-[11px] text-[#9A9A9A] hover:bg-white hover:border hover:border-[#E8E8E6] transition-all mb-1"
+                className="w-10 h-10 flex items-center justify-center rounded-[11px] text-[#6B6B6B] hover:bg-white hover:border hover:border-[#E8E8E6] transition-all mb-1"
               >
                 <PanelLeftOpen size={17} strokeWidth={1.5} />
               </button>
@@ -486,11 +513,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             aria-label="Collapse sidebar"
             style={{
               position: "absolute",
-              right: -11,
+              right: -14,
               top: "50%",
               transform: "translateY(-50%)",
-              width: 22,
-              height: 22,
+              width: 28,
+              height: 28,
               borderRadius: "50%",
               background: "white",
               border: "1.5px solid #E0E0DE",
@@ -500,7 +527,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               justifyContent: "center",
               cursor: "pointer",
               zIndex: 40,
-              color: "#9A9A9A",
+              color: "#6B6B6B",
               transition: "color 0.15s, border-color 0.15s, box-shadow 0.15s",
             }}
             onMouseEnter={(e) => {
@@ -539,10 +566,10 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             >
               {/* Dedicated close row — own space, above account card */}
               <div className="flex items-center justify-between px-3 pt-3 pb-1 shrink-0">
-                <span className="text-[11px] font-medium text-[#9A9A9A] uppercase tracking-[0.08em]">Menu</span>
+                <span className="text-[12px] font-medium text-[#6B6B6B] uppercase tracking-[0.08em]">Menu</span>
                 <button
                   onClick={onClose}
-                  className="w-7 h-7 flex items-center justify-center rounded-[10px] hover:bg-[#E8E8E6] text-[#9A9A9A] transition-colors"
+                  className="w-9 h-9 flex items-center justify-center rounded-[10px] hover:bg-[#E8E8E6] text-[#6B6B6B] transition-colors"
                   aria-label="Close sidebar"
                 >
                   <X size={15} strokeWidth={1.5} />
@@ -567,7 +594,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="px-[11px] mt-[14px] mb-2 text-[11px] uppercase tracking-[0.08em] text-[#9A9A9A] font-medium">
+    <p className="px-[11px] mt-[14px] mb-2 text-[12px] uppercase tracking-[0.08em] text-[#6B6B6B] font-medium">
       {children}
     </p>
   );
@@ -588,10 +615,10 @@ function AccountMenuItem({
     <button
       onClick={onClick}
       className={`w-full flex items-center gap-[10px] h-[35px] px-3 text-[13px] transition-colors text-left hover:bg-[#F6F6F4] ${
-        danger ? "text-red-500" : "text-[#2A2A2A]"
+        danger ? "text-[#A33A2A]" : "text-[#2A2A2A]"
       }`}
     >
-      <Icon size={14} strokeWidth={1.5} className={danger ? "text-red-400" : "text-[#9A9A9A]"} />
+      <Icon size={14} strokeWidth={1.5} className={danger ? "text-[#A33A2A]" : "text-[#6B6B6B]"} />
       {label}
     </button>
   );
