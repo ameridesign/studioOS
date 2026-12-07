@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { PanelRightOpen, Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
 import RightRail from "./RightRail";
 import MobileNav from "./MobileNav";
-import { ToastHost } from "./kit";
+import { ToastHost, usePersisted } from "./kit";
 import { type FilterState, defaultFilters } from "./FilterPopover";
 import { projects as initialProjects } from "../data/mockData";
 import type { Project } from "../data/mockData";
@@ -12,7 +12,15 @@ import type { Project } from "../data/mockData";
 export default function Layout() {
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
   const [railMobileOpen, setRailMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersisted("sidebar:collapsed", false);
+  // Ctrl/⌘ + B toggles the sidebar, like most desktop tools.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") { e.preventDefault(); setSidebarCollapsed((v) => !v); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setSidebarCollapsed]);
   const { pathname } = useLocation();
   // The files rail helps on Home and Docs; elsewhere it steals width from tables and boards.
   const railSection = pathname === "/" || pathname.startsWith("/docs") ? "files" : "work";

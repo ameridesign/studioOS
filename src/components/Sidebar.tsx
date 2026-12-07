@@ -24,6 +24,7 @@ import {
   LogOut,
   CreditCard,
   PanelLeftOpen,
+  PanelLeftClose,
   Inbox,
   Briefcase,
 } from "lucide-react";
@@ -185,8 +186,9 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         </AnimatePresence>
       </div>
 
-      {/* Search */}
-      <div ref={searchRef} className="relative mb-3">
+      {/* Search + collapse */}
+      <div className="flex items-center gap-2 mb-3">
+      <div ref={searchRef} className="relative flex-1 min-w-0">
         <div className={`flex items-center gap-[10px] h-9 px-3 rounded-[13px] text-[13px] transition-colors ${
           searchFocused ? "bg-white border border-[#E8E8E6]" : "bg-[#ECEAE7] border border-transparent"
         }`}>
@@ -201,7 +203,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               if (e.key === "Escape") { setSearchQuery(""); setSearchFocused(false); }
               if (e.key === "Enter" && searchResults.length > 0) handleSearchSelect(searchResults[0].path);
             }}
-            className="flex-1 h-full bg-transparent outline-none text-[#2A2A2A] placeholder-[#6B6B6B] text-[13px]"
+            className="flex-1 min-w-0 w-full h-full bg-transparent outline-none text-[#2A2A2A] placeholder-[#6B6B6B] text-[13px]"
             aria-label="Search"
           />
           {searchQuery ? (
@@ -244,6 +246,17 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+      {(
+        <button
+          onClick={onToggleCollapse}
+          title="Collapse sidebar (Ctrl/⌘ + B)"
+          aria-label="Collapse sidebar"
+          className="hidden lg:flex w-9 h-9 shrink-0 items-center justify-center rounded-[11px] text-[#5A5A5A] hover:bg-white hover:text-[#1A1A1A] border border-transparent hover:border-[#E8E8E6] transition-colors"
+        >
+          <PanelLeftClose size={17} strokeWidth={1.5} />
+        </button>
+      )}
       </div>
 
       {/* Navigation */}
@@ -443,7 +456,8 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               {/* Expand button */}
               <button
                 onClick={onToggleCollapse}
-                title="Expand sidebar"
+                title="Expand sidebar (Ctrl/⌘ + B)"
+                aria-label="Expand sidebar"
                 className="w-10 h-10 flex items-center justify-center rounded-[11px] text-[#6B6B6B] hover:bg-white hover:border hover:border-[#E8E8E6] transition-all mb-1"
               >
                 <PanelLeftOpen size={17} strokeWidth={1.5} />
@@ -509,7 +523,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         {!collapsed && (
           <button
             onClick={onToggleCollapse}
-            title="Collapse sidebar"
+            title="Collapse sidebar (Ctrl/⌘ + B)"
             aria-label="Collapse sidebar"
             style={{
               position: "absolute",
@@ -536,7 +550,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 3px 10px rgba(0,0,0,0.14)";
             }}
             onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.color = "#9A9A9A";
+              (e.currentTarget as HTMLButtonElement).style.color = "#6B6B6B";
               (e.currentTarget as HTMLButtonElement).style.borderColor = "#E0E0DE";
               (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 2px 6px rgba(0,0,0,0.10)";
             }}
