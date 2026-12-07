@@ -4,6 +4,7 @@ import { PanelRightOpen, Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
 import RightRail from "./RightRail";
 import MobileNav from "./MobileNav";
+import { ToastHost } from "./kit";
 import { type FilterState, defaultFilters } from "./FilterPopover";
 import { projects as initialProjects } from "../data/mockData";
 import type { Project } from "../data/mockData";
@@ -72,6 +73,7 @@ export default function Layout() {
       />
 
       <MobileNav />
+      <ToastHost />
     </div>
   );
 }
