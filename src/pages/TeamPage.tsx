@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Search, UserPlus } from "lucide-react";
+import { Modal, Field, TextInput, Select, PrimaryButton, SecondaryButton, toast } from "../components/kit";
 
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -216,15 +217,17 @@ function CapacityBar({ value }: { value: number }) {
 export default function TeamPage() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
+  const [members, setMembers] = useState<Member[]>(team);
+  const [inviting, setInviting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return team.filter((m) => {
+    return members.filter((m) => {
       const matchesSearch = !q || m.name.toLowerCase().includes(q) || m.role.toLowerCase().includes(q);
       const matchesRole = roleFilter === "All" || m.role === roleFilter;
       return matchesSearch && matchesRole;
     });
-  }, [search, roleFilter]);
+  }, [search, roleFilter, members]);
 
   return (
     <div
@@ -296,6 +299,7 @@ export default function TeamPage() {
 
           {/* Invite */}
           <button
+            onClick={() => setInviting(true)}
             style={{
               height: 36, padding: "0 14px",
               background: "#1A1A1A", border: "none",
@@ -418,6 +422,50 @@ export default function TeamPage() {
           </div>
         </div>
       </motion.div>
+      <InviteModal
+        open={inviting}
+        onClose={() => setInviting(false)}
+        onInvite={(m) => { setMembers((ms) => [...ms, m]); setInviting(false); toast(`Invite sent to ${m.name}`); }}
+      />
     </div>
+  );
+}
+
+// ── Invite modal ──────────────────────────────────────────────────────────────
+
+const INVITE_ROLES = roles.filter((r) => r !== "All");
+
+function InviteModal({ open, onClose, onInvite }: { open: boolean; onClose: () => void; onInvite: (m: Member) => void }) {
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState(INVITE_ROLES[0]);
+  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+
+  const submit = () => {
+    if (!valid) return;
+    const local = email.trim().split("@")[0];
+    const name = local.split(/[._-]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") || local;
+    const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    onInvite({
+      id: `inv-${Date.now()}`, name, initials, role, location: "Pending", timezone: "—",
+      project: "Unassigned", status: "Available", focusArea: "Invitation pending", capacity: 0, shade: "#B0B0AE",
+    });
+    setEmail("");
+  };
+
+  return (
+    <Modal
+      open={open}
+      title="Invite to Studio"
+      onClose={onClose}
+      footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={submit} disabled={!valid}>Send Invite</PrimaryButton></>}
+    >
+      <Field label="Email">
+        <TextInput autoFocus type="email" placeholder="name@studio.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+      </Field>
+      <Field label="Role"><Select value={role} options={INVITE_ROLES} onChange={setRole} /></Field>
+      <p style={{ fontSize: 12, color: "#9A9A9A", margin: "0 0 16px", lineHeight: 1.5 }}>
+        They'll get an email with a link to join. You can change their role later.
+      </p>
+    </Modal>
   );
 }
