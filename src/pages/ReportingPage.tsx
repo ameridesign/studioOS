@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Download, ChevronDown } from "lucide-react";
+import { Popover, MenuCheck, toast } from "../components/kit";
 import {
   AreaChart, Area,
   BarChart, Bar,
@@ -52,6 +53,8 @@ const PROJECTS: ProjectRow[] = [
   { name: "Website Redesign", owner: "Ahsan R.",   filesUpdated: 9,  tasksClosed: 27, reviewCycles: 2, status: "On Track" },
 ];
 
+const RANGES = ["Jan 1 – Mar 9, 2026", "Last 30 days", "Last 7 days", "This quarter"];
+
 const METRICS = [
   { label: "Active Projects",   value: "4",    sub: "+1 this month"         },
   { label: "Avg. Review Cycle", value: "3.2d", sub: "↓ 0.4 days vs last"   },
@@ -87,7 +90,23 @@ function ChartTooltip({ active, payload, label }: {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ReportingPage() {
-  const [_date] = useState("Jan 1 – Mar 9, 2026");
+  const [range, setRange] = useState(RANGES[0]);
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [statuses, setStatuses] = useState<DeliveryStatus[]>(["On Track", "Delayed"]);
+  const rows = PROJECTS.filter((p) => statuses.includes(p.status));
+
+  const exportCsv = () => {
+    const header = "Project,Owner,Files updated,Tasks closed,Review cycles,Status";
+    const lines = rows.map((p) => [p.name, p.owner, p.filesUpdated, p.tasksClosed, p.reviewCycles, p.status].join(","));
+    const blob = new Blob([[`Studio OS report (${range})`, header, ...lines].join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "studio-os-report.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Report exported as CSV");
+  };
 
   return (
     <div
@@ -106,9 +125,10 @@ export default function ReportingPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          {/* Date range */}
-          {[`${_date}`, "Filter"].map((label) => (
-            <button key={label} style={{
+          {/* Date range + filter */}
+          {([[range, rangeOpen, setRangeOpen], ["Filter" + (statuses.length < 2 ? " · 1" : ""), filterOpen, setFilterOpen]] as const).map(([label, isOpen, setOpen], idx) => (
+            <div key={idx} style={{ position: "relative" }}>
+            <button onClick={() => setOpen(!isOpen)} style={{
               height: 36, padding: "0 12px",
               background: "white", border: "1px solid #E8E8E6",
               borderRadius: 12, display: "flex", alignItems: "center",
@@ -119,9 +139,22 @@ export default function ReportingPage() {
               {label}
               <ChevronDown size={13} style={{ color: "#B0B0B0" }} />
             </button>
+            {idx === 0 ? (
+              <Popover open={isOpen} onClose={() => setOpen(false)}>
+                {RANGES.map((r) => <MenuCheck key={r} label={r} checked={r === range} onClick={() => { setRange(r); setOpen(false); }} />)}
+              </Popover>
+            ) : (
+              <Popover open={isOpen} onClose={() => setOpen(false)}>
+                <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.06em", margin: "6px 10px 4px" }}>Delivery status</p>
+                {(["On Track", "Delayed"] as DeliveryStatus[]).map((st) => (
+                  <MenuCheck key={st} label={st} checked={statuses.includes(st)} onClick={() => setStatuses(statuses.includes(st) ? (statuses.length > 1 ? statuses.filter((x) => x !== st) : statuses) : [...statuses, st])} />
+                ))}
+              </Popover>
+            )}
+            </div>
           ))}
           {/* Export */}
-          <button style={{
+          <button onClick={exportCsv} style={{
             height: 36, padding: "0 14px",
             background: "#1A1A1A", border: "none",
             borderRadius: 12, display: "flex", alignItems: "center",
@@ -263,13 +296,13 @@ export default function ReportingPage() {
             </div>
 
             {/* Rows */}
-            {PROJECTS.map((p, i) => (
+            {rows.map((p, i) => (
               <div
                 key={p.name}
                 style={{
                   display: "grid", gridTemplateColumns: "1.8fr 1fr 0.9fr 0.9fr 0.9fr 1fr",
                   padding: "13px 22px",
-                  borderBottom: i < PROJECTS.length - 1 ? "1px solid #F4F4F2" : "none",
+                  borderBottom: i < rows.length - 1 ? "1px solid #F4F4F2" : "none",
                   alignItems: "center", cursor: "pointer", transition: "background 0.1s",
                 }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#FAFAF9"; }}
