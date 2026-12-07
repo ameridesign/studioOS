@@ -1,4 +1,5 @@
 import { useParams, Link } from "react-router-dom";
+import { toast } from "../components/kit";
 import { motion } from "framer-motion";
 import { ArrowLeft, FileText, ExternalLink, Download, Share2 } from "lucide-react";
 import { recentFiles, docCategories } from "../data/mockData";
@@ -70,13 +71,13 @@ export default function FilePage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button className="flex items-center gap-2 h-[36px] px-[14px] rounded-xl bg-[#1A1A1A] text-white text-[13px] font-semibold hover:bg-[#2A2A2A] transition-colors">
+          <button onClick={() => toast("Opening in the default app…")} className="flex items-center gap-2 h-[36px] px-[14px] rounded-xl bg-[#1A1A1A] text-white text-[13px] font-semibold hover:bg-[#2A2A2A] transition-colors">
             <ExternalLink size={14} /> Open File
           </button>
-          <button className="flex items-center gap-2 h-[36px] px-[12px] rounded-xl border border-warm-gray-200 text-[13px] font-medium text-warm-gray-600 hover:bg-warm-gray-100 transition-colors">
+          <button onClick={() => toast("Download started")} className="flex items-center gap-2 h-[36px] px-[12px] rounded-xl border border-warm-gray-200 text-[13px] font-medium text-warm-gray-600 hover:bg-warm-gray-100 transition-colors">
             <Download size={14} /> Download
           </button>
-          <button className="flex items-center gap-2 h-[36px] px-[12px] rounded-xl border border-warm-gray-200 text-[13px] font-medium text-warm-gray-600 hover:bg-warm-gray-100 transition-colors">
+          <button onClick={() => { navigator.clipboard?.writeText(window.location.href).catch(() => {}); toast("Link copied"); }} className="flex items-center gap-2 h-[36px] px-[12px] rounded-xl border border-warm-gray-200 text-[13px] font-medium text-warm-gray-600 hover:bg-warm-gray-100 transition-colors">
             <Share2 size={14} /> Share
           </button>
         </div>
