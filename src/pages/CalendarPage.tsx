@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { TODAY, iso, cal } from "../lib/dates";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Plus, Filter } from "lucide-react";
 import { Modal, Field, TextInput, Select, Grid2, PrimaryButton, SecondaryButton, Popover, MenuCheck, toast } from "../components/kit";
@@ -6,7 +7,7 @@ import { Modal, Field, TextInput, Select, Grid2, PrimaryButton, SecondaryButton,
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-const TODAY_STR = "2026-03-07";
+const TODAY_STR = iso(TODAY);
 
 type EventType = "Meeting" | "Review" | "Planning" | "Client" | "QA";
 
@@ -19,17 +20,17 @@ interface CalEvent {
 }
 
 const allEvents: CalEvent[] = [
-  { id: "e1",  title: "Studio OS sync",               date: "2026-03-07", time: "10:00 AM", type: "Meeting"  },
-  { id: "e2",  title: "Sprint planning",              date: "2026-03-09", time: "2:00 PM",  type: "Planning" },
-  { id: "e3",  title: "Atlas CRM review",             date: "2026-03-10", time: "11:00 AM", type: "Review"   },
-  { id: "e4",  title: "Mobile app QA session",        date: "2026-03-12", time: "3:00 PM",  type: "QA"       },
-  { id: "e5",  title: "Website redesign client call", date: "2026-03-14", time: "1:00 PM",  type: "Client"   },
-  { id: "e6",  title: "Studio OS sync",               date: "2026-03-17", time: "10:00 AM", type: "Meeting"  },
-  { id: "e7",  title: "Release review",               date: "2026-03-18", time: "4:00 PM",  type: "Review"   },
-  { id: "e8",  title: "Atlas CRM review",             date: "2026-03-21", time: "11:00 AM", type: "Review"   },
-  { id: "e9",  title: "Sprint planning",              date: "2026-03-24", time: "2:00 PM",  type: "Planning" },
-  { id: "e10", title: "Mobile app QA session",        date: "2026-03-26", time: "3:00 PM",  type: "QA"       },
-  { id: "e11", title: "Website redesign client call", date: "2026-03-28", time: "1:00 PM",  type: "Client"   },
+  { id: "e1",  title: "Studio OS sync",               date: cal("2026-03-07"), time: "10:00 AM", type: "Meeting"  },
+  { id: "e2",  title: "Sprint planning",              date: cal("2026-03-09"), time: "2:00 PM",  type: "Planning" },
+  { id: "e3",  title: "Atlas CRM review",             date: cal("2026-03-10"), time: "11:00 AM", type: "Review"   },
+  { id: "e4",  title: "Mobile app QA session",        date: cal("2026-03-12"), time: "3:00 PM",  type: "QA"       },
+  { id: "e5",  title: "Website redesign client call", date: cal("2026-03-14"), time: "1:00 PM",  type: "Client"   },
+  { id: "e6",  title: "Studio OS sync",               date: cal("2026-03-17"), time: "10:00 AM", type: "Meeting"  },
+  { id: "e7",  title: "Release review",               date: cal("2026-03-18"), time: "4:00 PM",  type: "Review"   },
+  { id: "e8",  title: "Atlas CRM review",             date: cal("2026-03-21"), time: "11:00 AM", type: "Review"   },
+  { id: "e9",  title: "Sprint planning",              date: cal("2026-03-24"), time: "2:00 PM",  type: "Planning" },
+  { id: "e10", title: "Mobile app QA session",        date: cal("2026-03-26"), time: "3:00 PM",  type: "QA"       },
+  { id: "e11", title: "Website redesign client call", date: cal("2026-03-28"), time: "1:00 PM",  type: "Client"   },
 ];
 
 const EVENT_TYPES: EventType[] = ["Meeting", "Review", "Planning", "Client", "QA"];
@@ -116,12 +117,12 @@ function AgendaItem({ event, isLast }: { event: CalEvent; isLast: boolean }) {
         <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", margin: "0 0 3px", lineHeight: 1.3 }}>
           {event.title}
         </p>
-        <p style={{ fontSize: 11, color: "#9A9A9A", margin: 0 }}>
+        <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>
           {formatAgendaDate(event.date)} · {event.time}
         </p>
       </div>
       <span style={{
-        fontSize: 10, fontWeight: 500,
+        fontSize: 12, fontWeight: 500,
         padding: "2px 8px", borderRadius: 999,
         background: isToday ? "#1A1A1A" : "#F0F0EE",
         color: isToday ? "white" : "#6A6A6A",
@@ -138,8 +139,8 @@ function AgendaItem({ event, isLast }: { event: CalEvent; isLast: boolean }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function CalendarPage() {
-  const [year, setYear]       = useState(2026);
-  const [month, setMonth]     = useState(2); // March = 2
+  const [year, setYear]       = useState(TODAY.getFullYear());
+  const [month, setMonth]     = useState(TODAY.getMonth());
   const [selected, setSelected] = useState(TODAY_STR);
   const [viewMode, setViewMode] = useState<"month" | "week">("month");
   const [events, setEvents] = useState<CalEvent[]>(allEvents);
@@ -198,7 +199,7 @@ export default function CalendarPage() {
         style={{ marginBottom: 24 }}
       >
         <div>
-          <p style={{ fontSize: 12, fontWeight: 500, color: "#A0A0A0", letterSpacing: "0.01em", marginBottom: 4 }}>
+          <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", letterSpacing: "0.01em", marginBottom: 4 }}>
             Calendar
           </p>
           <h1 style={{ fontSize: "clamp(28px, 7vw, 54px)", fontWeight: 400, color: "#1A1A1A", lineHeight: 1.0, letterSpacing: "-0.025em", margin: 0 }}>
@@ -246,11 +247,11 @@ export default function CalendarPage() {
               color: "#6A6A6A", fontFamily: FONT,
             }}
           >
-            <Filter size={13} style={{ color: "#A0A0A0" }} />
+            <Filter size={13} style={{ color: "#6B6B6B" }} />
             Filter{types.length < EVENT_TYPES.length ? ` · ${types.length}` : ""}
           </button>
           <Popover open={filterOpen} onClose={() => setFilterOpen(false)}>
-            <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.06em", margin: "6px 10px 4px" }}>Event types</p>
+            <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", textTransform: "uppercase", letterSpacing: "0.06em", margin: "6px 10px 4px" }}>Event types</p>
             {EVENT_TYPES.map((t) => (
               <MenuCheck key={t} label={t} checked={types.includes(t)} onClick={() => setTypes(types.includes(t) ? types.filter((x) => x !== t) : [...types, t])} />
             ))}
@@ -277,7 +278,7 @@ export default function CalendarPage() {
                   borderRight: i === 0 ? "1px solid #F0F0EE" : "none",
                   cursor: "pointer",
                   fontSize: 13, fontWeight: viewMode === v ? 500 : 400,
-                  color: viewMode === v ? "#1A1A1A" : "#8A8A8A",
+                  color: viewMode === v ? "#1A1A1A" : "#5A5A5A",
                   transition: "background 0.12s",
                   fontFamily: FONT,
                   whiteSpace: "nowrap",
@@ -326,15 +327,15 @@ export default function CalendarPage() {
             <div style={{ overflowX: "auto" }}>
               <div style={{ minWidth: 560 }}>
                 {/* Weekday header */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", borderBottom: "1px solid #EAEAE8" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", borderBottom: "1px solid #EAEAE8" }}>
                   {WEEKDAYS.map((wd, i) => (
                     <div
                       key={wd}
                       style={{
                         padding: "11px 0",
                         textAlign: "center",
-                        fontSize: 11, fontWeight: 500,
-                        color: i === 0 || i === 6 ? "#C8C8C8" : "#B0B0B0",
+                        fontSize: 12, fontWeight: 500,
+                        color: i === 0 || i === 6 ? "#6B6B6B" : "#5A5A5A",
                         letterSpacing: "0.06em",
                         textTransform: "uppercase",
                       }}
@@ -345,7 +346,7 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Day cells */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
                   {calDays.map((cell, idx) => {
                     const isToday    = cell.dateStr === TODAY_STR;
                     const isSelected = cell.dateStr === selected && !isToday;
@@ -384,7 +385,7 @@ export default function CalendarPage() {
                             borderRadius: "50%",
                             fontSize: 12,
                             fontWeight: isToday ? 600 : 400,
-                            color: isToday ? "white" : cell.inMonth ? "#2A2A2A" : "#D0D0D0",
+                            color: isToday ? "white" : cell.inMonth ? "#2A2A2A" : "#6B6B6B",
                             background: isToday ? "#1A1A1A" : "transparent",
                             lineHeight: 1,
                           }}>
@@ -398,7 +399,7 @@ export default function CalendarPage() {
                             <div
                               key={ev.id}
                               style={{
-                                fontSize: 10, fontWeight: 500, lineHeight: 1.4,
+                                fontSize: 12, fontWeight: 500, lineHeight: 1.4,
                                 color: isToday ? "white" : "#3A3A3A",
                                 background: isToday ? "#2A2A2A" : "#F0F0EE",
                                 borderRadius: 4,
@@ -412,7 +413,7 @@ export default function CalendarPage() {
                             </div>
                           ))}
                           {cellEvents.length > 2 && (
-                            <span style={{ fontSize: 10, color: "#B0B0B0", paddingLeft: 2 }}>
+                            <span style={{ fontSize: 12, color: "#6B6B6B", paddingLeft: 2 }}>
                               +{cellEvents.length - 2} more
                             </span>
                           )}
@@ -429,7 +430,7 @@ export default function CalendarPage() {
             <div style={{ overflowX: "auto" }}>
               <div style={{ minWidth: 480 }}>
                 {/* Day headers */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", borderBottom: "1px solid #EAEAE8" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", borderBottom: "1px solid #EAEAE8" }}>
                   {weekDays.map((wd, i) => {
                     const isToday    = wd.dateStr === TODAY_STR;
                     const isSelected = wd.dateStr === selected;
@@ -444,7 +445,7 @@ export default function CalendarPage() {
                           borderRight: i < 6 ? "1px solid #F0F0EE" : "none",
                         }}
                       >
-                        <p style={{ fontSize: 10, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 6px" }}>
+                        <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 6px" }}>
                           {wd.label}
                         </p>
                         <div style={{
@@ -467,7 +468,7 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Events per day */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", minHeight: 340, alignItems: "start" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", minHeight: 340, alignItems: "start" }}>
                   {weekDays.map((wd, i) => {
                     const evs = eventsByDate[wd.dateStr] ?? [];
                     const isToday = wd.dateStr === TODAY_STR;
@@ -492,7 +493,7 @@ export default function CalendarPage() {
                             }}
                           >
                             <p style={{
-                              fontSize: 11, fontWeight: 500, margin: 0,
+                              fontSize: 12, fontWeight: 500, margin: 0,
                               color: isToday ? "white" : "#2A2A2A",
                               lineHeight: 1.3,
                               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
@@ -500,7 +501,7 @@ export default function CalendarPage() {
                               {ev.title}
                             </p>
                             <p style={{
-                              fontSize: 10,
+                              fontSize: 12,
                               color: isToday ? "rgba(255,255,255,0.55)" : "#9A9A9A",
                               margin: "3px 0 0",
                             }}>
@@ -532,11 +533,11 @@ export default function CalendarPage() {
         >
           <div style={{ padding: "16px 18px 12px", borderBottom: "1px solid #F0F0EE" }}>
             <h2 style={{ fontSize: 14, fontWeight: 500, color: "#1A1A1A", margin: 0 }}>Upcoming</h2>
-            <p style={{ fontSize: 11, color: "#A0A0A0", margin: "3px 0 0" }}>Next 7 days</p>
+            <p style={{ fontSize: 12, color: "#6B6B6B", margin: "3px 0 0" }}>Next 7 days</p>
           </div>
           <div>
             {upcoming.length === 0 ? (
-              <p style={{ padding: "20px 18px", fontSize: 13, color: "#B0B0B0", margin: 0 }}>
+              <p style={{ padding: "20px 18px", fontSize: 13, color: "#6B6B6B", margin: 0 }}>
                 No upcoming events.
               </p>
             ) : (

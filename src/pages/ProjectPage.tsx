@@ -1,126 +1,168 @@
-import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Users,
-  Calendar,
-  FileText,
-  CheckCircle,
-  Building2,
-  Layers,
-  Smartphone,
-  Globe,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { docCategories } from "../data/mockData";
-import { useOutletContext } from "react-router-dom";
+import { useParams, Link, useNavigate, useOutletContext } from "react-router-dom";
+import { ArrowLeft, Plus, FileText } from "lucide-react";
 import type { LayoutContext } from "../components/Layout";
+import { docCategories, recentFiles } from "../data/mockData";
+import { useTasks, updateTask, projectMeta, clients } from "../data/studio";
+import { team } from "./TeamPage";
+import { parseISO, fmtLong, dueLabel, daysFromToday } from "../lib/dates";
+import { PageShell, PageHeader, Panel, Stat, Tag, Avatar, Bar, EmptyState, linkBtn, darkBtn } from "../components/kit";
 
-const FONT =
-  'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-
-const PROJECT_ICONS: Record<string, LucideIcon> = {
-  "atlas-crm":        Building2,
-  "studioos-v2":      Layers,
-  "mobile-app":       Smartphone,
-  "website-redesign": Globe,
+const FILE_KEYWORDS: Record<string, string[]> = {
+  "atlas-crm": ["atlas", "client-feedback", "client-goals", "onboarding"],
+  "studioos-v2": ["studioos", "sprint", "tokens", "button-specs", "qa-"],
+  "mobile-app": ["usability", "persona", "interview", "survey"],
+  "website-redesign": ["landing", "tone", "microcopy", "color-palette"],
 };
 
-const projectStats = [
-  { label: "Documents",       value: "24", icon: FileText    },
-  { label: "Team Members",    value: "6",  icon: Users       },
-  { label: "Sprints",         value: "12", icon: Calendar    },
-  { label: "Completed Tasks", value: "89", icon: CheckCircle },
-];
+const healthTone = { "On Track": "muted", "At Risk": "neutral", Delayed: "danger" } as const;
 
 export default function ProjectPage() {
-  const { projectId } = useParams();
+  const { projectId = "" } = useParams();
+  const navigate = useNavigate();
   const { projects } = useOutletContext<LayoutContext>();
+  const tasks = useTasks();
   const project = projects.find((p) => p.id === projectId);
-  const ProjectIcon = projectId ? (PROJECT_ICONS[projectId] ?? Building2) : Building2;
 
   if (!project) {
     return (
-      <div className="px-4 pt-6 lg:px-10 lg:pt-9" style={{ fontFamily: FONT }}>
-        <Link to="/" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#9A9A9A", textDecoration: "none", marginBottom: 24 }}>
-          <ArrowLeft size={14} /> Back
-        </Link>
-        <p style={{ fontSize: 14, color: "#9A9A9A" }}>Project not found.</p>
-      </div>
+      <PageShell>
+        <Link to="/" style={linkBtn}><ArrowLeft size={13} /> Home</Link>
+        <EmptyState title="Project not found" body="It may have been archived." />
+      </PageShell>
     );
   }
 
+  const meta = projectMeta[project.id];
+  const pTasks = tasks.filter((t) => t.project === project.name).sort((a, b) => Number(a.status === "Completed") - Number(b.status === "Completed") || a.due.localeCompare(b.due));
+  const done = pTasks.filter((t) => t.status === "Completed").length;
+  const progress = pTasks.length ? Math.round((done / pTasks.length) * 100) : 0;
+  const client = meta ? clients.find((c) => c.name === meta.client) : undefined;
+  const members = meta ? team.filter((m) => meta.members.includes(m.id)) : [];
+  const keys = FILE_KEYWORDS[project.id] ?? [];
+  const allFiles = [...recentFiles, ...docCategories.flatMap((c) => c.recentFiles)];
+  const files = allFiles.filter((f, i) => keys.some((k) => f.filename.includes(k)) && allFiles.findIndex((x) => x.filename === f.filename) === i).slice(0, 5);
+  const newTask = () => navigate(`/tasks?new=1&project=${encodeURIComponent(project.name)}`);
+
+  if (!meta) {
+    return (
+      <PageShell>
+        <Link to="/" style={{ ...linkBtn, marginBottom: 20 }}><ArrowLeft size={13} /> Home</Link>
+        <PageHeader eyebrow="New project" title={project.name} subtitle="Set this project up by adding its first task." />
+        <Panel>
+          <EmptyState
+            title="No tasks yet"
+            body="Projects come to life once work is planned. Start with the first deliverable."
+            action={<button style={darkBtn} onClick={newTask}><Plus size={14} strokeWidth={2.5} /> Add first task</button>}
+          />
+        </Panel>
+      </PageShell>
+    );
+  }
+
+  const daysLeft = daysFromToday(parseISO(meta.due));
+  const hoursPct = Math.round((meta.hoursUsed / meta.hoursBudget) * 100);
+
   return (
-    <div className="px-4 pt-6 pb-12 lg:px-10 lg:pt-9 lg:pb-[52px]" style={{ fontFamily: FONT, background: "#F6F6F4", minHeight: "100%" }}>
-      {/* Back */}
-      <Link
-        to="/"
-        style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#9A9A9A", textDecoration: "none", marginBottom: 28 }}
-      >
-        <ArrowLeft size={13} /> Back
-      </Link>
+    <PageShell>
+      <Link to="/" style={{ ...linkBtn, marginBottom: 20 }}><ArrowLeft size={13} /> Home</Link>
+      <PageHeader
+        eyebrow={`${meta.client} · ${meta.phase}`}
+        title={project.name}
+        subtitle={meta.summary}
+        actions={
+          <>
+            <Tag tone={healthTone[meta.health]}>{meta.health}</Tag>
+            <button style={darkBtn} onClick={newTask}><Plus size={14} strokeWidth={2.5} /> New Task</button>
+          </>
+        }
+      />
 
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }} style={{ marginBottom: 28 }}>
-        <p style={{ fontSize: 12, fontWeight: 500, color: "#A0A0A0", marginBottom: 4 }}>Project</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
-            background: "#1A1A1A",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            flexShrink: 0,
-          }}>
-            <ProjectIcon size={20} style={{ color: "white" }} />
-          </div>
-          <h1 style={{ fontSize: "clamp(28px, 7vw, 54px)", fontWeight: 400, color: "#1A1A1A", lineHeight: 1.0, letterSpacing: "-0.025em", margin: 0 }}>
-            {project.name}
-          </h1>
-        </div>
-        <p style={{ fontSize: 14, color: "#9A9A9A", margin: "8px 0 0" }}>Project overview and documentation hub</p>
-      </motion.div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        {projectStats.map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + i * 0.04, duration: 0.26 }}
-            style={{ background: "white", border: "1px solid #EAEAE8", borderRadius: 16, padding: "18px 20px" }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 10 }}>
-              <stat.icon size={14} style={{ color: "#B0B0B0" }} />
-              <span style={{ fontSize: 12, color: "#A0A0A0", fontWeight: 500 }}>{stat.label}</span>
-            </div>
-            <p style={{ fontSize: 28, fontWeight: 500, color: "#1A1A1A", lineHeight: 1, margin: 0, letterSpacing: "-0.02em" }}>{stat.value}</p>
-          </motion.div>
-        ))}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" style={{ marginBottom: 16 }}>
+        <Stat value={`${progress}%`} label={`${done} of ${pTasks.length} tasks done`} />
+        <Stat value={pTasks.length - done} label="Open tasks" />
+        <Stat value={`${meta.hoursUsed} h`} label={`of ${meta.hoursBudget} h budget (${hoursPct}%)`} />
+        <Stat value={daysLeft >= 0 ? daysLeft : `${-daysLeft} late`} label={`Days to deadline · ${fmtLong(parseISO(meta.due))}`} />
       </div>
 
-      {/* Related Docs */}
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28, duration: 0.28 }}>
-        <p style={{ fontSize: 11, fontWeight: 600, color: "#B0B0B0", letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 0 12px" }}>
-          Related Documentation
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {docCategories.slice(0, 4).map((cat) => (
-            <div
-              key={cat.id}
-              style={{
-                background: "white", border: "1px solid #EAEAE8", borderRadius: 16,
-                padding: "18px 20px", transition: "background 0.12s", cursor: "pointer",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#FAFAF9"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "white"; }}
-            >
-              <h3 style={{ fontSize: 14, fontWeight: 600, color: "#1A1A1A", margin: "0 0 6px" }}>{cat.title}</h3>
-              <p style={{ fontSize: 12, color: "#9A9A9A", margin: "0 0 10px", lineHeight: 1.45 }}>{cat.description}</p>
-              <p style={{ fontSize: 11, color: "#C0C0C0", margin: 0 }}>{cat.filesCount} files</p>
-            </div>
-          ))}
+      {hoursPct >= 85 && (
+        <div style={{ background: "#FBEDEA", color: "#A33A2A", borderRadius: 14, padding: "12px 16px", fontSize: 13, marginBottom: 16 }}>
+          {hoursPct}% of the hour budget is used with {pTasks.length - done} tasks still open. Talk to {meta.client} about scope or budget.
         </div>
-      </motion.div>
-    </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-3">
+        <Panel title="Tasks" pad={false} action={<button style={linkBtn} onClick={newTask}><Plus size={13} /> Add</button>}>
+          {pTasks.length === 0 ? (
+            <EmptyState title="No tasks yet" />
+          ) : (
+            pTasks.map((t, i) => {
+              const isDone = t.status === "Completed";
+              const late = !isDone && daysFromToday(parseISO(t.due)) < 0;
+              return (
+                <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 20px", borderTop: i ? "1px solid #F4F4F2" : "none" }}>
+                  <input
+                    type="checkbox"
+                    checked={isDone}
+                    aria-label={`${isDone ? "Reopen" : "Complete"} ${t.title}`}
+                    onChange={() => updateTask(t.id, { status: isDone ? "To Do" : "Completed" })}
+                    style={{ width: 22, height: 22, accentColor: "#1A1A1A", cursor: "pointer" }}
+                  />
+                  <Link to={`/tasks?task=${t.id}`} style={{ flex: 1, minWidth: 0, textDecoration: "none" }}>
+                    <p style={{ fontSize: 13, fontWeight: 500, color: isDone ? "#6B6B6B" : "#1A1A1A", textDecoration: isDone ? "line-through" : "none", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</p>
+                    <p style={{ fontSize: 12, color: "#5A5A5A", margin: "2px 0 0" }}>{t.owner} · {t.status}</p>
+                  </Link>
+                  <span style={{ fontSize: 12, color: late ? "#A33A2A" : "#5A5A5A", fontWeight: late ? 600 : 400, whiteSpace: "nowrap" }}>{dueLabel(parseISO(t.due))}</span>
+                </div>
+              );
+            })
+          )}
+        </Panel>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <Panel title="Next milestone">
+            <p style={{ fontSize: 14, fontWeight: 500, color: "#1A1A1A", margin: "0 0 10px" }}>{meta.next}</p>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#5A5A5A", marginBottom: 6 }}>
+              <span>Progress</span><span>{progress}%</span>
+            </div>
+            <Bar value={progress} strong />
+          </Panel>
+
+          <Panel title="Team" pad={false}>
+            {members.map((m, i) => (
+              <Link key={m.id} to={`/team/${m.id}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderTop: i ? "1px solid #F4F4F2" : "none", textDecoration: "none" }}>
+                <Avatar initials={m.initials} shade={m.shade} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#1A1A1A" }}>{m.name}</span>
+                  <span style={{ display: "block", fontSize: 12, color: "#5A5A5A" }}>{meta.lead === m.id ? "Lead" : m.role}</span>
+                </span>
+                {m.status === "On Leave" && <Tag tone="muted">On leave</Tag>}
+              </Link>
+            ))}
+          </Panel>
+
+          {client && (
+            <Panel title="Client" action={<Link to="/clients" style={linkBtn}>Open</Link>}>
+              <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", margin: 0 }}>{client.contact}</p>
+              <p style={{ fontSize: 12, color: "#5A5A5A", margin: "2px 0 8px" }}>{client.role}, {client.name}</p>
+              <p style={{ fontSize: 12, color: "#3A3A3A", margin: 0, lineHeight: 1.5 }}>{client.note}</p>
+            </Panel>
+          )}
+
+          <Panel title="Files" pad={false}>
+            {files.length === 0 ? (
+              <EmptyState title="No files yet" />
+            ) : (
+              files.map((f, i) => (
+                <Link key={f.id} to={`/files/${f.id}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderTop: i ? "1px solid #F4F4F2" : "none", textDecoration: "none" }}>
+                  <FileText size={15} style={{ color: "#6B6B6B", flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: "#1A1A1A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.filename}</span>
+                  <span style={{ fontSize: 12, color: "#5A5A5A" }}>{f.sharedBy}</span>
+                </Link>
+              ))
+            )}
+          </Panel>
+        </div>
+      </div>
+    </PageShell>
   );
 }

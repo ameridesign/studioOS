@@ -1,112 +1,37 @@
 import { useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Plus, X, ChevronRight, LayoutList, LayoutGrid } from "lucide-react";
-import { Modal, Field, TextInput, TextArea, Select, Grid2, PrimaryButton, SecondaryButton, toast } from "../components/kit";
+import { Modal, Field, TextInput, TextArea, Select, Grid2, PrimaryButton, SecondaryButton, toast, usePersisted } from "../components/kit";
+import { useTasks, updateTask, addTask, makeDue, type Task, type Status, type Priority } from "../data/studio";
+import { iso, inDays, parseISO, dueLabel, daysFromToday } from "../lib/dates";
 
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-type Status = "To Do" | "In Progress" | "Review" | "Completed";
-type Priority = "High" | "Medium" | "Low";
-
-interface Task {
-  id: string;
-  title: string;
-  project: string;
-  owner: string;
-  dueDate: string;
-  priority: Priority;
-  status: Status;
-  description: string;
-}
-
-const seedTasks: Task[] = [
-  {
-    id: "t1",
-    title: "Finalize Atlas CRM handoff",
-    project: "Atlas CRM",
-    owner: "Emirkan",
-    dueDate: "Mar 10",
-    priority: "High",
-    status: "In Progress",
-    description:
-      "Prepare final design files, annotate all edge cases, and transfer Figma ownership. Ensure all component states are documented and dev notes are complete.",
-  },
-  {
-    id: "t2",
-    title: "Review Studio OS v2 navigation",
-    project: "Studio OS v2",
-    owner: "Farhan",
-    dueDate: "Mar 12",
-    priority: "High",
-    status: "Review",
-    description:
-      "Walk through the updated nav structure with the team, validate mobile breakpoints, and collect feedback on the new sidebar collapse behaviour.",
-  },
-  {
-    id: "t3",
-    title: "Prepare mobile app audit notes",
-    project: "Mobile App",
-    owner: "Mehdi",
-    dueDate: "Mar 14",
-    priority: "Medium",
-    status: "To Do",
-    description:
-      "Document UX findings from the latest round of usability testing. Highlight critical friction points and include annotated screenshots per flow.",
-  },
-  {
-    id: "t4",
-    title: "Update website redesign content",
-    project: "Website Redesign",
-    owner: "Sarah",
-    dueDate: "Mar 15",
-    priority: "Medium",
-    status: "To Do",
-    description:
-      "Swap placeholder copy for final approved text across all landing sections. Coordinate with the content team for the hero and services blocks.",
-  },
-  {
-    id: "t5",
-    title: "QA docs search states",
-    project: "Studio OS v2",
-    owner: "Emirkan",
-    dueDate: "Mar 11",
-    priority: "Low",
-    status: "In Progress",
-    description:
-      "Verify empty-state, no-results, and loading states in the Docs search flow. Test across viewport widths and log any inconsistencies.",
-  },
-  {
-    id: "t6",
-    title: "Close out Sprint 27 retro actions",
-    project: "Atlas CRM",
-    owner: "Farhan",
-    dueDate: "Mar 9",
-    priority: "Medium",
-    status: "Completed",
-    description:
-      "Mark all Sprint 27 retrospective action items as resolved, archive the doc, and update the velocity tracker in the project dashboard.",
-  },
-];
-
 const STATUSES: Status[] = ["To Do", "In Progress", "Review", "Completed"];
 const PRIORITIES: Priority[] = ["High", "Medium", "Low"];
 const PROJECTS = ["Atlas CRM", "Studio OS v2", "Mobile App", "Website Redesign"] as const;
-const OWNERS = ["Emirkan", "Farhan", "Mehdi", "Sarah"] as const;
+const OWNERS = ["Emirkan", "Sarah", "Ahsan", "Mehdi", "Lina"] as const;
+
+function Due({ task }: { task: Task }) {
+  const late = task.status !== "Completed" && daysFromToday(parseISO(task.due)) < 0;
+  return <span style={{ fontSize: 12, color: late ? "#A33A2A" : "#5A5A5A", fontWeight: late ? 600 : 400 }}>{dueLabel(parseISO(task.due))}</span>;
+}
 
 // ── Pill helpers ──────────────────────────────────────────────────────────────
 
 function StatusPill({ status }: { status: Status }) {
   const styles: Record<Status, React.CSSProperties> = {
     "To Do":      { background: "#F4F4F2", color: "#6A6A6A" },
-    "In Progress":{ background: "#1A1A1A", color: "white"   },
+    "In Progress":{ background: "white", color: "#1A1A1A", boxShadow: "inset 0 0 0 1px #1A1A1A" },
     "Review":     { background: "#EAEAE8", color: "#3A3A3A" },
     "Completed":  { background: "#F0F0EE", color: "#4A4A4A" },
   };
   return (
     <span style={{
       ...styles[status],
-      fontSize: 11, fontWeight: 500,
+      fontSize: 12, fontWeight: 500,
       padding: "3px 10px", borderRadius: 999,
       whiteSpace: "nowrap", display: "inline-block",
     }}>
@@ -119,7 +44,7 @@ function PriorityLabel({ priority }: { priority: Priority }) {
   const styles: Record<Priority, React.CSSProperties> = {
     High:   { color: "#1A1A1A", fontWeight: 600 },
     Medium: { color: "#6A6A6A", fontWeight: 500 },
-    Low:    { color: "#A0A0A0", fontWeight: 400 },
+    Low:    { color: "#6B6B6B", fontWeight: 400 },
   };
   return (
     <span style={{ fontSize: 12, ...styles[priority] }}>
@@ -174,7 +99,7 @@ function TaskDrawer({ task, onClose, onUpdate }: { task: Task | null; onClose: (
               justifyContent: "space-between", gap: 12,
             }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>
+                <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>
                   {task.project}
                 </p>
                 <h2 style={{ fontSize: 17, fontWeight: 500, color: "#1A1A1A", margin: 0, lineHeight: 1.3, letterSpacing: "-0.01em" }}>
@@ -187,7 +112,7 @@ function TaskDrawer({ task, onClose, onUpdate }: { task: Task | null; onClose: (
                   width: 28, height: 28, borderRadius: 8,
                   border: "1px solid #E8E8E6", background: "white",
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  cursor: "pointer", flexShrink: 0, color: "#8A8A8A",
+                  cursor: "pointer", flexShrink: 0, color: "#6B6B6B",
                 }}
                 aria-label="Close"
               >
@@ -204,10 +129,10 @@ function TaskDrawer({ task, onClose, onUpdate }: { task: Task | null; onClose: (
                   { label: "Status",   value: editing ? <Select value={task.status} options={STATUSES} onChange={(v) => onUpdate(task.id, { status: v })} /> : <StatusPill status={task.status} /> },
                   { label: "Priority", value: editing ? <Select value={task.priority} options={PRIORITIES} onChange={(v) => onUpdate(task.id, { priority: v })} /> : <PriorityLabel priority={task.priority} /> },
                   { label: "Owner",    value: editing ? <Select value={task.owner as (typeof OWNERS)[number]} options={OWNERS} onChange={(v) => onUpdate(task.id, { owner: v })} /> : <span style={{ fontSize: 13, color: "#1A1A1A" }}>{task.owner}</span> },
-                  { label: "Due",      value: <span style={{ fontSize: 13, color: "#1A1A1A" }}>{task.dueDate}</span> },
+                  { label: "Due",      value: <Due task={task} /> },
                 ].map((row) => (
                   <div key={row.label}>
-                    <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
+                    <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
                       {row.label}
                     </p>
                     {row.value}
@@ -219,7 +144,7 @@ function TaskDrawer({ task, onClose, onUpdate }: { task: Task | null; onClose: (
               <div style={{ borderTop: "1px solid #F0F0EE", marginBottom: 20 }} />
 
               {/* Description */}
-              <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
+              <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 10 }}>
                 Description
               </p>
               <p style={{ fontSize: 13, color: "#4A4A4A", lineHeight: 1.65, margin: 0 }}>
@@ -267,27 +192,29 @@ function TaskDrawer({ task, onClose, onUpdate }: { task: Task | null; onClose: (
 
 export default function TasksPage() {
   const [search, setSearch] = useState("");
-  const [listView, setListView] = useState(true);
-  const [tasks, setTasks] = useState<Task[]>(seedTasks);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [listView, setListView] = usePersisted("tasks:list", true);
+  const tasks = useTasks();
+  const [params, setParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(params.get("task"));
+  const [creating, setCreating] = useState(params.get("new") === "1");
+  const presetOwner = params.get("owner") ?? undefined;
+  const presetProject = params.get("project") ?? undefined;
   const selected = tasks.find((t) => t.id === selectedId) ?? null;
   const setSelected = (t: Task | null) => setSelectedId(t ? t.id : null);
-  const updateTask = (id: string, patch: Partial<Task>) =>
-    setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   const statusCounts = Object.fromEntries(STATUSES.map((s) => [s, tasks.filter((t) => t.status === s).length])) as Record<Status, number>;
-  const priorityTasks = tasks.filter((t) => t.owner === "Emirkan" || t.priority === "High").filter((t) => t.status !== "Completed").slice(0, 4);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return tasks;
-    return tasks.filter(
+    const sorted = [...tasks].sort((a, b) => Number(a.status === "Completed") - Number(b.status === "Completed") || a.due.localeCompare(b.due));
+    if (!q) return sorted;
+    return sorted.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||
         t.project.toLowerCase().includes(q) ||
         t.owner.toLowerCase().includes(q)
     );
   }, [search, tasks]);
+  const priorityTasks = filtered.filter((t) => t.owner === "Emirkan" && t.status !== "Completed").slice(0, 5);
 
   return (
     <div
@@ -297,7 +224,7 @@ export default function TasksPage() {
       {/* ── Header ── */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" style={{ marginBottom: 28 }}>
         <div>
-          <p style={{ fontSize: 12, fontWeight: 500, color: "#A0A0A0", letterSpacing: "0.01em", marginBottom: 4 }}>
+          <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", letterSpacing: "0.01em", marginBottom: 4 }}>
             Tasks
           </p>
           <h1 style={{ fontSize: "clamp(28px, 7vw, 54px)", fontWeight: 400, color: "#1A1A1A", lineHeight: 1.0, letterSpacing: "-0.025em", margin: 0 }}>
@@ -314,7 +241,7 @@ export default function TasksPage() {
             background: "white", border: "1px solid #E8E8E6",
             borderRadius: 12, padding: "0 12px", boxSizing: "border-box",
           }}>
-            <Search size={14} style={{ color: "#B0B0B0", flexShrink: 0 }} />
+            <Search size={14} style={{ color: "#6B6B6B", flexShrink: 0 }} />
             <input
               type="text"
               placeholder="Search tasks…"
@@ -396,7 +323,7 @@ export default function TasksPage() {
             }}
           >
             <p style={{ fontSize: 26, fontWeight: 500, color: "#1A1A1A", lineHeight: 1, margin: "0 0 5px", letterSpacing: "-0.02em" }}>{count}</p>
-            <p style={{ fontSize: 12, color: "#9A9A9A", margin: 0 }}>{label}</p>
+            <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>{label}</p>
           </motion.div>
         ))}
       </motion.div>
@@ -417,6 +344,7 @@ export default function TasksPage() {
           overflow: "hidden",
         }}
       >
+        <div style={{ overflowX: "auto" }}><div style={{ minWidth: 760 }}>
         {/* Table header */}
         <div style={{
           display: "grid",
@@ -425,7 +353,7 @@ export default function TasksPage() {
           borderBottom: "1px solid #F0F0EE",
         }}>
           {["Task", "Project", "Owner", "Due Date", "Priority", "Status"].map((col) => (
-            <span key={col} style={{ fontSize: 11, fontWeight: 600, color: "#B0B0B0", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <span key={col} style={{ fontSize: 12, fontWeight: 600, color: "#6B6B6B", letterSpacing: "0.06em", textTransform: "uppercase" }}>
               {col}
             </span>
           ))}
@@ -433,7 +361,7 @@ export default function TasksPage() {
 
         {/* Rows */}
         {filtered.length === 0 ? (
-          <p style={{ padding: "28px 20px", fontSize: 13, color: "#B0B0B0", margin: 0 }}>
+          <p style={{ padding: "28px 20px", fontSize: 13, color: "#6B6B6B", margin: 0 }}>
             No tasks match your search.
           </p>
         ) : (
@@ -446,6 +374,7 @@ export default function TasksPage() {
             />
           ))
         )}
+        </div></div>
       </motion.div>}
 
       {/* ── My Priorities ── */}
@@ -485,9 +414,9 @@ export default function TasksPage() {
               <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: "#1A1A1A", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {task.title}
               </span>
-              <span style={{ fontSize: 11, color: "#B0B0B0", flexShrink: 0, marginRight: 8 }}>{task.dueDate}</span>
+              <span style={{ flexShrink: 0, marginRight: 8 }}><Due task={task} /></span>
               <StatusPill status={task.status} />
-              <ChevronRight size={13} style={{ color: "#C0C0C0", flexShrink: 0 }} />
+              <ChevronRight size={13} style={{ color: "#6B6B6B", flexShrink: 0 }} />
             </div>
           ))}
         </div>
@@ -496,8 +425,10 @@ export default function TasksPage() {
       <TaskDrawer key={selected?.id} task={selected} onClose={() => setSelected(null)} onUpdate={updateTask} />
       <NewTaskModal
         open={creating}
-        onClose={() => setCreating(false)}
-        onCreate={(t) => { setTasks((ts) => [t, ...ts]); setCreating(false); toast("Task created"); }}
+        presetOwner={presetOwner}
+        presetProject={presetProject}
+        onClose={() => { setCreating(false); if (params.get("new")) setParams({}); }}
+        onCreate={(t) => { addTask(t); setCreating(false); if (params.get("new")) setParams({}); toast("Task created"); }}
       />
     </div>
   );
@@ -526,7 +457,7 @@ function TaskRow({ task, isLast, onClick }: { task: Task; isLast: boolean; onCli
         {task.project}
       </span>
       <span style={{ fontSize: 12, color: "#6A6A6A" }}>{task.owner}</span>
-      <span style={{ fontSize: 12, color: "#6A6A6A" }}>{task.dueDate}</span>
+      <Due task={task} />
       <PriorityLabel priority={task.priority} />
       <StatusPill status={task.status} />
     </div>
@@ -550,7 +481,7 @@ function BoardView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void
           <div key={status} style={{ background: "#EFEFED", borderRadius: 18, padding: 10, minHeight: 120 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px 10px" }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: "#1A1A1A" }}>{status}</span>
-              <span style={{ fontSize: 11, color: "#A0A0A0" }}>{items.length}</span>
+              <span style={{ fontSize: 12, color: "#6B6B6B" }}>{items.length}</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {items.map((t) => (
@@ -564,15 +495,15 @@ function BoardView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#C0C0BE"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#EAEAE8"; }}
                 >
-                  <p style={{ fontSize: 11, color: "#A0A0A0", margin: "0 0 4px" }}>{t.project}</p>
+                  <p style={{ fontSize: 12, color: "#6B6B6B", margin: "0 0 4px" }}>{t.project}</p>
                   <p style={{ fontSize: 13, fontWeight: 500, color: t.status === "Completed" ? "#A0A0A0" : "#1A1A1A", margin: "0 0 10px", lineHeight: 1.35, textDecoration: t.status === "Completed" ? "line-through" : "none" }}>{t.title}</p>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <PriorityLabel priority={t.priority} />
-                    <span style={{ fontSize: 11, color: "#8A8A8A", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.owner} · {t.dueDate}</span>
+                    <span style={{ fontSize: 12, color: "#6B6B6B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.owner} · {dueLabel(parseISO(t.due))}</span>
                   </div>
                 </button>
               ))}
-              {items.length === 0 && <p style={{ fontSize: 12, color: "#B0B0B0", textAlign: "center", padding: "14px 0", margin: 0 }}>No tasks</p>}
+              {items.length === 0 && <p style={{ fontSize: 12, color: "#6B6B6B", textAlign: "center", padding: "14px 0", margin: 0 }}>No tasks</p>}
             </div>
           </div>
         );
@@ -583,21 +514,20 @@ function BoardView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void
 
 // ── New task modal ────────────────────────────────────────────────────────────
 
-function NewTaskModal({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (t: Task) => void }) {
+function NewTaskModal({ open, onClose, onCreate, presetOwner, presetProject }: { open: boolean; onClose: () => void; onCreate: (t: Task) => void; presetOwner?: string; presetProject?: string }) {
   const [title, setTitle] = useState("");
-  const [project, setProject] = useState<(typeof PROJECTS)[number]>(PROJECTS[0]);
-  const [owner, setOwner] = useState<(typeof OWNERS)[number]>(OWNERS[0]);
+  const [project, setProject] = useState<(typeof PROJECTS)[number]>((PROJECTS as readonly string[]).includes(presetProject ?? "") ? (presetProject as (typeof PROJECTS)[number]) : PROJECTS[0]);
+  const [owner, setOwner] = useState<(typeof OWNERS)[number]>((OWNERS as readonly string[]).includes(presetOwner ?? "") ? (presetOwner as (typeof OWNERS)[number]) : OWNERS[0]);
   const [priority, setPriority] = useState<Priority>("Medium");
-  const [due, setDue] = useState("2026-03-20");
+  const [due, setDue] = useState(iso(inDays(7)));
   const [description, setDescription] = useState("");
   const canSubmit = title.trim().length > 0;
 
   const submit = () => {
     if (!canSubmit) return;
-    const d = new Date(due + "T00:00:00");
     onCreate({
       id: `t-${Date.now()}`, title: title.trim(), project, owner, priority, status: "To Do",
-      dueDate: isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      ...makeDue(due || iso(inDays(7))),
       description: description.trim() || "No description yet.",
     });
     setTitle(""); setDescription("");

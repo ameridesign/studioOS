@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Search, UserPlus } from "lucide-react";
 import { Modal, Field, TextInput, Select, PrimaryButton, SecondaryButton, toast } from "../components/kit";
@@ -6,9 +7,9 @@ import { Modal, Field, TextInput, Select, PrimaryButton, SecondaryButton, toast 
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-type Status = "Available" | "Busy" | "On Leave";
+export type Status = "Available" | "Busy" | "On Leave";
 
-interface Member {
+export interface Member {
   id: string;
   name: string;
   initials: string;
@@ -22,7 +23,7 @@ interface Member {
   shade: string;
 }
 
-const team: Member[] = [
+export const team: Member[] = [
   {
     id: "ee",
     name: "Emirkan Erkara",
@@ -86,7 +87,7 @@ const team: Member[] = [
     status: "On Leave",
     focusArea: "Project Coordination, QA",
     capacity: 0,
-    shade: "#6A6A6A",
+    shade: "#575757",
   },
   {
     id: "lk",
@@ -99,7 +100,7 @@ const team: Member[] = [
     status: "Available",
     focusArea: "Stakeholder Management, Roadmaps",
     capacity: 75,
-    shade: "#7A7A7A",
+    shade: "#5E5E5E",
   },
 ];
 
@@ -110,13 +111,13 @@ const roles = ["All", "Product Design", "Research", "Content", "Engineering", "O
 function StatusBadge({ status }: { status: Status }) {
   const styles: Record<Status, React.CSSProperties> = {
     "Available": { background: "#F0F0EE", color: "#4A4A4A" },
-    "Busy":      { background: "#1A1A1A", color: "white"   },
-    "On Leave":  { background: "#EAEAE8", color: "#6A6A6A" },
+    "Busy":      { background: "white", color: "#1A1A1A", boxShadow: "inset 0 0 0 1px #1A1A1A" },
+    "On Leave":  { background: "#EAEAE8", color: "#4A4A4A" },
   };
   return (
     <span style={{
       ...styles[status],
-      fontSize: 10, fontWeight: 500,
+      fontSize: 12, fontWeight: 500,
       padding: "3px 9px", borderRadius: 999,
       display: "inline-block", whiteSpace: "nowrap",
     }}>
@@ -128,8 +129,13 @@ function StatusBadge({ status }: { status: Status }) {
 // ── Member Card ───────────────────────────────────────────────────────────────
 
 function MemberCard({ member, index }: { member: Member; index: number }) {
+  const navigate = useNavigate();
   return (
     <motion.div
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/team/${member.id}`)}
+      onKeyDown={(e) => { if (e.key === "Enter") navigate(`/team/${member.id}`); }}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.06 + index * 0.04, duration: 0.24 }}
@@ -156,7 +162,7 @@ function MemberCard({ member, index }: { member: Member; index: number }) {
             display: "flex", alignItems: "center", justifyContent: "center",
             flexShrink: 0,
           }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: "white", letterSpacing: "0.03em" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "white", letterSpacing: "0.03em" }}>
               {member.initials}
             </span>
           </div>
@@ -164,7 +170,7 @@ function MemberCard({ member, index }: { member: Member; index: number }) {
             <p style={{ fontSize: 14, fontWeight: 500, color: "#1A1A1A", margin: 0, lineHeight: 1.3 }}>
               {member.name}
             </p>
-            <p style={{ fontSize: 12, color: "#8A8A8A", margin: "2px 0 0" }}>
+            <p style={{ fontSize: 12, color: "#6B6B6B", margin: "2px 0 0" }}>
               {member.role}
             </p>
           </div>
@@ -178,11 +184,11 @@ function MemberCard({ member, index }: { member: Member; index: number }) {
       {/* Details */}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontSize: 11, color: "#A0A0A0", fontWeight: 500 }}>Location</span>
+          <span style={{ fontSize: 12, color: "#6B6B6B", fontWeight: 500 }}>Location</span>
           <span style={{ fontSize: 12, color: "#3A3A3A" }}>{member.location} · {member.timezone}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontSize: 11, color: "#A0A0A0", fontWeight: 500 }}>Project</span>
+          <span style={{ fontSize: 12, color: "#6B6B6B", fontWeight: 500 }}>Project</span>
           <span style={{ fontSize: 12, color: "#3A3A3A", textAlign: "right", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {member.project}
           </span>
@@ -205,7 +211,7 @@ function CapacityBar({ value }: { value: number }) {
           style={{ height: "100%", background: value >= 90 ? "#3A3A3A" : "#B0B0B0", borderRadius: 99 }}
         />
       </div>
-      <span style={{ fontSize: 11, color: "#8A8A8A", width: 28, textAlign: "right", flexShrink: 0 }}>
+      <span style={{ fontSize: 12, color: "#6B6B6B", width: 28, textAlign: "right", flexShrink: 0 }}>
         {value}%
       </span>
     </div>
@@ -215,6 +221,7 @@ function CapacityBar({ value }: { value: number }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function TeamPage() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [members, setMembers] = useState<Member[]>(team);
@@ -240,7 +247,7 @@ export default function TeamPage() {
         style={{ marginBottom: 28 }}
       >
         <div>
-          <p style={{ fontSize: 12, fontWeight: 500, color: "#A0A0A0", letterSpacing: "0.01em", marginBottom: 4 }}>
+          <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", letterSpacing: "0.01em", marginBottom: 4 }}>
             Team
           </p>
           <h1 style={{ fontSize: "clamp(28px, 7vw, 54px)", fontWeight: 400, color: "#1A1A1A", lineHeight: 1.0, letterSpacing: "-0.025em", margin: 0 }}>
@@ -258,7 +265,7 @@ export default function TeamPage() {
             background: "white", border: "1px solid #E8E8E6",
             borderRadius: 12, padding: "0 12px", boxSizing: "border-box",
           }}>
-            <Search size={15} style={{ color: "#B0B0B0", flexShrink: 0 }} />
+            <Search size={15} style={{ color: "#6B6B6B", flexShrink: 0 }} />
             <input
               type="text"
               placeholder="Search members…"
@@ -317,7 +324,7 @@ export default function TeamPage() {
 
       {/* ── Member cards ── */}
       {filtered.length === 0 ? (
-        <p style={{ fontSize: 13, color: "#B0B0B0", marginBottom: 28 }}>
+        <p style={{ fontSize: 13, color: "#6B6B6B", marginBottom: 28 }}>
           No members match your search.
         </p>
       ) : (
@@ -357,7 +364,7 @@ export default function TeamPage() {
             }}>
               {["Member", "Focus Area", "Active Project", "Capacity"].map((col) => (
                 <span key={col} style={{
-                  fontSize: 11, fontWeight: 600, color: "#B0B0B0",
+                  fontSize: 12, fontWeight: 600, color: "#6B6B6B",
                   letterSpacing: "0.06em", textTransform: "uppercase",
                 }}>
                   {col}
@@ -369,6 +376,7 @@ export default function TeamPage() {
             {team.map((m, i) => (
               <div
                 key={m.id}
+                onClick={() => navigate(`/team/${m.id}`)}
                 style={{
                   display: "grid",
                   gridTemplateColumns: "1.4fr 1.8fr 1.2fr 1fr",
@@ -389,13 +397,13 @@ export default function TeamPage() {
                     display: "flex", alignItems: "center", justifyContent: "center",
                     flexShrink: 0,
                   }}>
-                    <span style={{ fontSize: 9, fontWeight: 600, color: "white", letterSpacing: "0.03em" }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: "white", letterSpacing: "0.03em" }}>
                       {m.initials}
                     </span>
                   </div>
                   <div>
                     <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", margin: 0 }}>{m.name}</p>
-                    <p style={{ fontSize: 11, color: "#9A9A9A", margin: 0 }}>{m.role}</p>
+                    <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>{m.role}</p>
                   </div>
                 </div>
 
@@ -407,13 +415,13 @@ export default function TeamPage() {
                 {/* Active Project */}
                 <span style={{ fontSize: 12, color: "#5A5A5A" }}>
                   {m.status === "On Leave" ? (
-                    <span style={{ color: "#B0B0B0", fontStyle: "italic" }}>On leave</span>
+                    <span style={{ color: "#6B6B6B", fontStyle: "italic" }}>On leave</span>
                   ) : m.project}
                 </span>
 
                 {/* Capacity */}
                 {m.status === "On Leave" ? (
-                  <span style={{ fontSize: 11, color: "#C0C0C0" }}>—</span>
+                  <span style={{ fontSize: 12, color: "#6B6B6B" }}>—</span>
                 ) : (
                   <CapacityBar value={m.capacity} />
                 )}
@@ -447,7 +455,7 @@ function InviteModal({ open, onClose, onInvite }: { open: boolean; onClose: () =
     const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     onInvite({
       id: `inv-${Date.now()}`, name, initials, role, location: "Pending", timezone: "—",
-      project: "Unassigned", status: "Available", focusArea: "Invitation pending", capacity: 0, shade: "#B0B0AE",
+      project: "Unassigned", status: "Available", focusArea: "Invitation pending", capacity: 0, shade: "#6B6B6B",
     });
     setEmail("");
   };
@@ -463,7 +471,7 @@ function InviteModal({ open, onClose, onInvite }: { open: boolean; onClose: () =
         <TextInput autoFocus type="email" placeholder="name@studio.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
       </Field>
       <Field label="Role"><Select value={role} options={INVITE_ROLES} onChange={setRole} /></Field>
-      <p style={{ fontSize: 12, color: "#9A9A9A", margin: "0 0 16px", lineHeight: 1.5 }}>
+      <p style={{ fontSize: 12, color: "#6B6B6B", margin: "0 0 16px", lineHeight: 1.5 }}>
         They'll get an email with a link to join. You can change their role later.
       </p>
     </Modal>

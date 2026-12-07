@@ -25,7 +25,7 @@ export default function FilePage() {
   if (!file) {
     return (
       <div className="px-4 pt-6 pb-12 lg:px-10 lg:pt-9 lg:pb-[52px]">
-        <Link to="/docs" className="flex items-center gap-2 text-sm text-warm-gray-500 hover:text-warm-gray-700 mb-6">
+        <Link to="/docs" className="flex items-center gap-2 text-sm text-warm-gray-600 hover:text-warm-gray-700 mb-6">
           <ArrowLeft size={16} /> Back to Docs
         </Link>
         <p className="text-warm-gray-600">File not found.</p>
@@ -35,7 +35,7 @@ export default function FilePage() {
 
   return (
     <div className="p-6 lg:p-8">
-      <Link to="/docs" className="flex items-center gap-2 text-sm text-warm-gray-500 hover:text-warm-gray-700 mb-6 transition-colors">
+      <Link to="/docs" className="flex items-center gap-2 text-sm text-warm-gray-600 hover:text-warm-gray-700 mb-6 transition-colors">
         <ArrowLeft size={16} /> Back to Docs
       </Link>
 
@@ -50,7 +50,7 @@ export default function FilePage() {
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-warm-gray-900 break-all">{file.filename}</h1>
-            <span className={`inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${typeColors[file.type] ?? "bg-gray-100 text-gray-700"}`}>
+            <span className={`inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold ${typeColors[file.type] ?? "bg-gray-100 text-gray-700"}`}>
               {file.type}
             </span>
           </div>
@@ -64,7 +64,7 @@ export default function FilePage() {
             { label: "File type", value: file.type },
           ].map((row) => (
             <div key={row.label} className="flex items-center justify-between py-2 border-b border-warm-gray-100">
-              <span className="text-sm text-warm-gray-500">{row.label}</span>
+              <span className="text-sm text-warm-gray-600">{row.label}</span>
               <span className="text-sm font-medium text-warm-gray-700">{row.value}</span>
             </div>
           ))}

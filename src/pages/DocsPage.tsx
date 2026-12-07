@@ -138,7 +138,7 @@ export default function DocsPage() {
             style={{
               fontSize: 12,
               fontWeight: 500,
-              color: "#A0A0A0",
+              color: "#6B6B6B",
               letterSpacing: "0.01em",
               marginBottom: 4,
             }}
@@ -177,7 +177,7 @@ export default function DocsPage() {
               boxSizing: "border-box",
             }}
           >
-            <Search size={14} style={{ color: "#B0B0B0", flexShrink: 0 }} />
+            <Search size={14} style={{ color: "#6B6B6B", flexShrink: 0 }} />
             <input
               type="text"
               placeholder="Search"
@@ -193,7 +193,7 @@ export default function DocsPage() {
                 fontFamily: FONT,
               }}
             />
-            <span style={{ fontSize: 11, color: "#C0C0C0", flexShrink: 0, letterSpacing: "0.04em" }}>
+            <span style={{ fontSize: 12, color: "#6B6B6B", flexShrink: 0, letterSpacing: "0.04em" }}>
               ⌘F
             </span>
           </div>
@@ -318,7 +318,7 @@ export default function DocsPage() {
                 <p
                   style={{
                     fontSize: 13,
-                    color: "#9A9A9A",
+                    color: "#6B6B6B",
                     lineHeight: 1.48,
                     margin: "0 0 18px",
                   }}
@@ -402,7 +402,7 @@ export default function DocsPage() {
                 style={{
                   fontSize: 12,
                   fontWeight: 400,
-                  color: "#7A7A7A",
+                  color: "#6B6B6B",
                   lineHeight: 1.28,
                   textAlign: "center",
                   marginTop: 10,

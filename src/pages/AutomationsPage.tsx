@@ -45,7 +45,7 @@ const CATEGORIES = ["All", "Reports", "Onboarding", "Communication", "Finance", 
 const STATUS_STYLES: Record<AutoStatus, React.CSSProperties> = {
   Active: { background: "#1A1A1A", color: "white" },
   Draft:  { background: "#EAEAE8", color: "#5A5A5A" },
-  Paused: { background: "#F0F0EE", color: "#8A8A8A" },
+  Paused: { background: "#F0F0EE", color: "#6B6B6B" },
   Failed: { background: "white",   color: "#1A1A1A", border: "1px solid #CACAC8", fontStyle: "italic" },
 };
 
@@ -60,7 +60,7 @@ function StatusPill({ status }: { status: AutoStatus }) {
   return (
     <span style={{
       ...STATUS_STYLES[status],
-      fontSize: 11, fontWeight: 500,
+      fontSize: 12, fontWeight: 500,
       padding: "3px 10px", borderRadius: 999,
       display: "inline-block", whiteSpace: "nowrap",
     }}>
@@ -99,13 +99,13 @@ function SummaryStrip({ automations }: { automations: Automation[] }) {
             padding: "16px 18px",
           }}
         >
-          <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", margin: "0 0 8px", letterSpacing: "0.01em" }}>
+          <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", margin: "0 0 8px", letterSpacing: "0.01em" }}>
             {status}
           </p>
           <p style={{ fontSize: 28, fontWeight: 300, color: "#1A1A1A", margin: "0 0 6px", lineHeight: 1, letterSpacing: "-0.02em" }}>
             {counts[status]}
           </p>
-          <p style={{ fontSize: 11, color: "#C0C0BE", margin: 0 }}>
+          <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>
             of {total} total
           </p>
         </div>
@@ -144,7 +144,7 @@ function AutomationRow({ item, index, onAction }: { item: Automation; index: num
         <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", margin: "0 0 2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {item.title}
         </p>
-        <p style={{ fontSize: 11, color: "#A0A0A0", margin: 0 }}>{item.category}</p>
+        <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>{item.category}</p>
       </div>
       {/* Trigger */}
       <p style={{ fontSize: 12, color: "#5A5A5A", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -153,7 +153,7 @@ function AutomationRow({ item, index, onAction }: { item: Automation; index: num
       {/* Owner */}
       <p style={{ fontSize: 12, color: "#5A5A5A", margin: 0 }}>{item.owner}</p>
       {/* Last run */}
-      <p style={{ fontSize: 12, color: "#9A9A9A", margin: 0 }}>{item.lastRun}</p>
+      <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>{item.lastRun}</p>
       {/* Status */}
       <div><StatusPill status={item.status} /></div>
       {/* Actions */}
@@ -161,7 +161,7 @@ function AutomationRow({ item, index, onAction }: { item: Automation; index: num
         <button
           aria-label={`Actions for ${item.title}`}
           onClick={(e) => { e.stopPropagation(); setMenu((m) => !m); }}
-          style={{ background: "none", border: "none", cursor: "pointer", color: "#8A8A8A", padding: 2, opacity: hovered || menu ? 1 : 0, transition: "opacity 0.1s" }}
+          style={{ background: "none", border: "none", cursor: "pointer", color: "#5A5A5A", padding: 0, width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8 }}
         >
           <MoreHorizontal size={15} />
         </button>
@@ -234,7 +234,7 @@ export default function AutomationsPage() {
       {/* ── Header ── */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" style={{ marginBottom: 28 }}>
         <div>
-          <p style={{ fontSize: 12, fontWeight: 500, color: "#A0A0A0", letterSpacing: "0.01em", marginBottom: 4 }}>
+          <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", letterSpacing: "0.01em", marginBottom: 4 }}>
             Automations
           </p>
           <h1 style={{ fontSize: "clamp(28px, 7vw, 54px)", fontWeight: 400, color: "#1A1A1A", lineHeight: 1.0, letterSpacing: "-0.025em", margin: 0 }}>
@@ -251,7 +251,7 @@ export default function AutomationsPage() {
             background: "white", border: "1px solid #E8E8E6",
             borderRadius: 12, padding: "0 12px", boxSizing: "border-box",
           }}>
-            <Search size={15} style={{ color: "#B0B0B0", flexShrink: 0 }} />
+            <Search size={15} style={{ color: "#6B6B6B", flexShrink: 0 }} />
             <input
               placeholder="Search automations…"
               value={search}
@@ -325,7 +325,7 @@ export default function AutomationsPage() {
           gap: 8,
         }}>
           {["Automation", "Trigger", "Owner", "Last Run", "Status", ""].map((col) => (
-            <span key={col} style={{ fontSize: 11, fontWeight: 600, color: "#B0B0B0", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <span key={col} style={{ fontSize: 12, fontWeight: 600, color: "#6B6B6B", letterSpacing: "0.06em", textTransform: "uppercase" }}>
               {col}
             </span>
           ))}
@@ -333,7 +333,7 @@ export default function AutomationsPage() {
 
         {/* Rows */}
         {filtered.length === 0 ? (
-          <p style={{ padding: "24px 20px", fontSize: 13, color: "#B0B0B0", margin: 0 }}>No automations match your filter.</p>
+          <p style={{ padding: "24px 20px", fontSize: 13, color: "#6B6B6B", margin: 0 }}>No automations match your filter.</p>
         ) : (
           filtered.map((item, i) => <AutomationRow key={item.id} item={item} index={i} onAction={(a) => handleAction(item, a)} />)
         )}
@@ -356,7 +356,7 @@ export default function AutomationsPage() {
               <div style={{ width: 7, height: 7, borderRadius: "50%", background: ACTIVITY_DOT[item.status], marginTop: 5, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 13, color: "#1A1A1A", margin: "0 0 2px", lineHeight: 1.4 }}>{item.event}</p>
-                <p style={{ fontSize: 11, color: "#A0A0A0", margin: 0 }}>{item.time}</p>
+                <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>{item.time}</p>
               </div>
             </div>
             {i < Math.min(activity.length, 8) - 1 && <div style={{ borderTop: "1px solid #F4F4F2", marginLeft: 40 }} />}

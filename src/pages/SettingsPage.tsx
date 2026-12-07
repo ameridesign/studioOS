@@ -10,7 +10,7 @@ const FONT =
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p style={{ fontSize: 10.5, fontWeight: 600, color: "#A0A0A0", letterSpacing: "0.09em", textTransform: "uppercase", margin: 0 }}>
+    <p style={{ fontSize: 12, fontWeight: 600, color: "#6B6B6B", letterSpacing: "0.09em", textTransform: "uppercase", margin: 0 }}>
       {children}
     </p>
   );
@@ -82,7 +82,7 @@ function ToggleRow({ label, description, value, onChange }: { label: string; des
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", gap: 24 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 14, color: "#1A1A1A", margin: 0, fontWeight: 400 }}>{label}</p>
-        {description && <p style={{ fontSize: 12, color: "#A0A0A0", margin: "2px 0 0" }}>{description}</p>}
+        {description && <p style={{ fontSize: 12, color: "#6B6B6B", margin: "2px 0 0" }}>{description}</p>}
       </div>
       <Toggle on={value} onChange={onChange} />
     </div>
@@ -93,7 +93,7 @@ function PanelHeader({ title, description }: { title: string; description?: stri
   return (
     <div style={{ marginBottom: 24, paddingBottom: 18, borderBottom: "1px solid #F0F0EE" }}>
       <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1A1A1A", margin: "0 0 4px", letterSpacing: "-0.01em" }}>{title}</h2>
-      {description && <p style={{ fontSize: 13, color: "#9A9A9A", margin: 0, lineHeight: 1.5 }}>{description}</p>}
+      {description && <p style={{ fontSize: 13, color: "#6B6B6B", margin: 0, lineHeight: 1.5 }}>{description}</p>}
     </div>
   );
 }
@@ -137,7 +137,7 @@ function VisualTile({
       </div>
       <span style={{
         fontSize: 12, fontWeight: selected ? 500 : 400,
-        color: selected ? "#1A1A1A" : "#8A8A8A",
+        color: selected ? "#1A1A1A" : "#5A5A5A",
         letterSpacing: "-0.005em",
       }}>
         {label}
@@ -157,7 +157,7 @@ function SettingGroup({
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <SectionLabel>{label}</SectionLabel>
       {children}
-      {hint && <p style={{ fontSize: 12, color: "#A8A8A6", margin: 0, lineHeight: 1.5 }}>{hint}</p>}
+      {hint && <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0, lineHeight: 1.5 }}>{hint}</p>}
     </div>
   );
 }
@@ -424,7 +424,7 @@ function ProfilePanel() {
         />
         <div>
           <p style={{ fontSize: 14, fontWeight: 500, color: "#1A1A1A", margin: "0 0 3px" }}>Emirkan Erkara</p>
-          <button onClick={() => fileRef.current?.click()} style={{ fontSize: 12, color: "#7A7A7A", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: FONT }}>Change photo</button>
+          <button onClick={() => fileRef.current?.click()} style={{ fontSize: 12, color: "#6B6B6B", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: FONT }}>Change photo</button>
         </div>
       </div>
       <Divider />
@@ -465,7 +465,7 @@ function WorkspacePanel() {
         <Field label="Workspace Name"><input style={inputStyle} value={form.name} onChange={update("name")} /></Field>
         <Field label="Workspace URL">
           <div style={{ display: "flex", alignItems: "center", height: 44, border: "1px solid #E8E8E6", borderRadius: 12, overflow: "hidden", background: "white" }}>
-            <span style={{ padding: "0 10px 0 14px", fontSize: 14, color: "#B0B0B0", whiteSpace: "nowrap", flexShrink: 0 }}>studioos.io/</span>
+            <span style={{ padding: "0 10px 0 14px", fontSize: 14, color: "#6B6B6B", whiteSpace: "nowrap", flexShrink: 0 }}>studioos.io/</span>
             <input style={{ ...inputStyle, border: "none", borderRadius: 0, paddingLeft: 0, flex: 1, height: "100%" }} value={form.slug} onChange={update("slug")} />
           </div>
         </Field>
@@ -492,7 +492,7 @@ function WorkspacePanel() {
       <Divider />
       <div>
         <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", marginBottom: 8 }}>Danger Zone</p>
-        <p style={{ fontSize: 12, color: "#A0A0A0", marginBottom: 14 }}>
+        <p style={{ fontSize: 12, color: "#6B6B6B", marginBottom: 14 }}>
           Deleting the workspace is irreversible. All projects, tasks, and files will be permanently removed.
         </p>
         <DeleteWorkspace />
@@ -561,10 +561,10 @@ function IntegrationsPanel() {
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <p style={{ fontSize: 14, fontWeight: 500, color: "#1A1A1A", margin: 0 }}>{item.name}</p>
                 {connected[item.id] && (
-                  <span style={{ fontSize: 10, fontWeight: 500, color: "#6A6A6A", background: "#F0F0EE", padding: "2px 8px", borderRadius: 99, letterSpacing: "0.02em" }}>Connected</span>
+                  <span style={{ fontSize: 12, fontWeight: 500, color: "#6A6A6A", background: "#F0F0EE", padding: "2px 8px", borderRadius: 99, letterSpacing: "0.02em" }}>Connected</span>
                 )}
               </div>
-              <p style={{ fontSize: 12, color: "#A0A0A0", margin: "2px 0 0" }}>{item.desc}</p>
+              <p style={{ fontSize: 12, color: "#6B6B6B", margin: "2px 0 0" }}>{item.desc}</p>
             </div>
             <button
               onClick={() => toggle(item.id)}
@@ -601,7 +601,7 @@ function SecurityPanel() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0", borderTop: "1px solid #F0F0EE" }}>
           <div>
             <p style={{ fontSize: 14, color: "#1A1A1A", margin: "0 0 2px" }}>Password</p>
-            <p style={{ fontSize: 12, color: "#A0A0A0", margin: 0 }}>{pwChanged ? "Changed just now" : "Last changed 3 months ago"}</p>
+            <p style={{ fontSize: 12, color: "#6B6B6B", margin: 0 }}>{pwChanged ? "Changed just now" : "Last changed 3 months ago"}</p>
           </div>
           <GhostButton onClick={() => { setPw({ current: "", next: "", confirm: "" }); setPwOpen(true); }}>Change password</GhostButton>
           <Modal
@@ -636,12 +636,12 @@ function SecurityPanel() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <p style={{ fontSize: 13, fontWeight: 500, color: "#1A1A1A", margin: 0 }}>{s.device}</p>
-                    {s.current && <span style={{ fontSize: 10, color: "#7A7A7A", background: "#F0F0EE", padding: "2px 7px", borderRadius: 99 }}>This device</span>}
+                    {s.current && <span style={{ fontSize: 12, color: "#6B6B6B", background: "#F0F0EE", padding: "2px 7px", borderRadius: 99 }}>This device</span>}
                   </div>
-                  <p style={{ fontSize: 12, color: "#A0A0A0", margin: "2px 0 0" }}>{s.location} · {s.time}</p>
+                  <p style={{ fontSize: 12, color: "#6B6B6B", margin: "2px 0 0" }}>{s.location} · {s.time}</p>
                 </div>
                 {!s.current && (
-                  <button onClick={() => { setSessions(sessions.filter((x) => x.device !== s.device)); toast(`Signed out of ${s.device}`); }} style={{ fontSize: 12, color: "#9A9A9A", background: "none", border: "none", cursor: "pointer", fontFamily: FONT, padding: "4px 8px" }}>Revoke</button>
+                  <button onClick={() => { setSessions(sessions.filter((x) => x.device !== s.device)); toast(`Signed out of ${s.device}`); }} style={{ fontSize: 12, color: "#6B6B6B", background: "none", border: "none", cursor: "pointer", fontFamily: FONT, padding: "4px 8px" }}>Revoke</button>
                 )}
               </div>
               {i < sessions.length - 1 && <div style={{ borderTop: "1px solid #F4F4F2" }} />}
@@ -673,7 +673,7 @@ export default function SettingsPage() {
     >
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 28 }}>
-        <p style={{ fontSize: 12, fontWeight: 500, color: "#A0A0A0", letterSpacing: "0.01em", marginBottom: 4 }}>Settings</p>
+        <p style={{ fontSize: 12, fontWeight: 500, color: "#6B6B6B", letterSpacing: "0.01em", marginBottom: 4 }}>Settings</p>
         <h1 style={{ fontSize: "clamp(28px, 7vw, 54px)", fontWeight: 400, color: "#1A1A1A", lineHeight: 1.0, letterSpacing: "-0.025em", margin: 0 }}>
           Settings
         </h1>
@@ -699,7 +699,7 @@ export default function SettingsPage() {
                   display: "flex", alignItems: "center",
                   padding: "9px 13px", borderRadius: 11, border: "none",
                   background: active === item ? "#F0F0EE" : "transparent",
-                  color: active === item ? "#1A1A1A" : "#7A7A7A",
+                  color: active === item ? "#1A1A1A" : "#5A5A5A",
                   fontSize: 13, fontWeight: active === item ? 500 : 400,
                   cursor: "pointer", fontFamily: FONT,
                   whiteSpace: "nowrap", textAlign: "left",
