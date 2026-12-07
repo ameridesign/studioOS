@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Search, Plus, ChevronDown } from "lucide-react";
+import { Modal, Field, TextInput, TextArea, Select, Grid2, PrimaryButton, SecondaryButton, toast } from "../components/kit";
 
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -194,15 +195,17 @@ function ReleaseEntry({ release, index }: { release: Release; index: number }) {
 export default function ReleasesPage() {
   const [search, setSearch]     = useState("");
   const [filter, setFilter]     = useState("All");
+  const [releases, setReleases] = useState<Release[]>(RELEASES);
+  const [creating, setCreating] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return RELEASES.filter((r) => {
+    return releases.filter((r) => {
       const matchSearch = !q || r.version.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.notes.some((n) => n.text.toLowerCase().includes(q));
       const matchFilter = filter === "All" || r.notes.some((n) => n.type === filter);
       return matchSearch && matchFilter;
     });
-  }, [search, filter]);
+  }, [search, filter, releases]);
 
   return (
     <div
@@ -251,7 +254,7 @@ export default function ReleasesPage() {
           </div>
 
           {/* New release note */}
-          <button style={{
+          <button onClick={() => setCreating(true)} style={{
             height: 36, padding: "0 14px",
             background: "#1A1A1A", border: "none",
             borderRadius: 12, display: "flex", alignItems: "center",
@@ -335,7 +338,7 @@ export default function ReleasesPage() {
               Summary
             </p>
             {(["Added", "Improved", "Fixed"] as NoteType[]).map((type) => {
-              const count = RELEASES.flatMap((r) => r.notes).filter((n) => n.type === type).length;
+              const count = releases.flatMap((r) => r.notes).filter((n) => n.type === type).length;
               return (
                 <div key={type} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "5px 0", borderBottom: type !== "Fixed" ? "1px solid #F4F4F2" : "none" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -348,6 +351,67 @@ export default function ReleasesPage() {
           </div>
         </motion.div>
       </div>
+      <NewReleaseModal
+        key={releases.length}
+        open={creating}
+        nextVersion={nextVersion(releases[0]?.version ?? "v2.4.0")}
+        onClose={() => setCreating(false)}
+        onCreate={(r) => { setReleases((rs) => [r, ...rs]); setCreating(false); toast(`${r.version} published`); }}
+      />
     </div>
+  );
+}
+
+// ── New release modal ─────────────────────────────────────────────────────────
+
+function nextVersion(v: string) {
+  const [maj, min] = v.replace("v", "").split(".").map(Number);
+  return `v${maj}.${(min || 0) + 1}.0`;
+}
+
+const NOTE_TYPES: NoteType[] = ["Added", "Improved", "Fixed"];
+
+function NewReleaseModal({ open, nextVersion, onClose, onCreate }: { open: boolean; nextVersion: string; onClose: () => void; onCreate: (r: Release) => void }) {
+  const [version, setVersion] = useState(nextVersion);
+  const [summary, setSummary] = useState("");
+  const [notes, setNotes] = useState<ReleaseNote[]>([{ type: "Added", text: "" }]);
+  const filled = notes.filter((n) => n.text.trim());
+  const canSubmit = version.trim().length > 0 && summary.trim().length > 0 && filled.length > 0;
+
+  const submit = () => {
+    if (!canSubmit) return;
+    onCreate({
+      version: version.trim(),
+      date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+      summary: summary.trim(),
+      notes: filled.map((n) => ({ ...n, text: n.text.trim() })),
+    });
+    setSummary(""); setNotes([{ type: "Added", text: "" }]);
+  };
+
+  return (
+    <Modal
+      open={open}
+      title="New Release"
+      width={480}
+      onClose={onClose}
+      footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={submit} disabled={!canSubmit}>Publish Release</PrimaryButton></>}
+    >
+      <Field label="Version"><TextInput value={version} onChange={(e) => setVersion(e.target.value)} /></Field>
+      <Field label="Summary"><TextArea autoFocus placeholder="What's in this release, in one sentence" value={summary} onChange={(e) => setSummary(e.target.value)} style={{ height: 64 }} /></Field>
+      <span style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#7A7A7A", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.04em" }}>Notes</span>
+      {notes.map((n, i) => (
+        <Grid2 key={i}>
+          <div style={{ marginBottom: 8 }}><Select value={n.type} options={NOTE_TYPES} onChange={(v) => setNotes(notes.map((x, j) => (j === i ? { ...x, type: v } : x)))} /></div>
+          <div style={{ marginBottom: 8 }}><TextInput placeholder="Describe the change" value={n.text} onChange={(e) => setNotes(notes.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} /></div>
+        </Grid2>
+      ))}
+      <button
+        onClick={() => setNotes([...notes, { type: "Improved", text: "" }])}
+        style={{ border: "none", background: "none", fontSize: 12, fontWeight: 500, color: "#6A6A6A", cursor: "pointer", padding: "4px 0 16px", fontFamily: "inherit" }}
+      >
+        + Add note
+      </button>
+    </Modal>
   );
 }
