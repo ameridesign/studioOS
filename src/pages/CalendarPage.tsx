@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Plus, Filter } from "lucide-react";
+import { Modal, Field, TextInput, Select, Grid2, PrimaryButton, SecondaryButton, Popover, MenuCheck, toast } from "../components/kit";
 
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -30,6 +31,8 @@ const allEvents: CalEvent[] = [
   { id: "e10", title: "Mobile app QA session",        date: "2026-03-26", time: "3:00 PM",  type: "QA"       },
   { id: "e11", title: "Website redesign client call", date: "2026-03-28", time: "1:00 PM",  type: "Client"   },
 ];
+
+const EVENT_TYPES: EventType[] = ["Meeting", "Review", "Planning", "Client", "QA"];
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -79,7 +82,7 @@ function getCalDays(year: number, month: number) {
   return cells;
 }
 
-function getUpcoming() {
+function getUpcoming(allEvents: CalEvent[]) {
   const todayMs = parseDate(TODAY_STR).getTime();
   const limitMs = todayMs + 7 * 24 * 60 * 60 * 1000;
   return allEvents
@@ -139,18 +142,23 @@ export default function CalendarPage() {
   const [month, setMonth]     = useState(2); // March = 2
   const [selected, setSelected] = useState(TODAY_STR);
   const [viewMode, setViewMode] = useState<"month" | "week">("month");
+  const [events, setEvents] = useState<CalEvent[]>(allEvents);
+  const [types, setTypes] = useState<EventType[]>(EVENT_TYPES);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const visibleEvents = useMemo(() => events.filter((e) => types.includes(e.type)), [events, types]);
 
   const calDays = useMemo(() => getCalDays(year, month), [year, month]);
-  const upcoming = useMemo(() => getUpcoming(), []);
+  const upcoming = useMemo(() => getUpcoming(visibleEvents), [visibleEvents]);
 
   const eventsByDate = useMemo(() => {
     const map: Record<string, CalEvent[]> = {};
-    allEvents.forEach((e) => {
+    visibleEvents.forEach((e) => {
       if (!map[e.date]) map[e.date] = [];
       map[e.date].push(e);
     });
     return map;
-  }, []);
+  }, [visibleEvents]);
 
   // Week view: 7 days of the week containing `selected`
   const weekDays = useMemo(() => {
@@ -227,7 +235,9 @@ export default function CalendarPage() {
           </div>
 
           {/* Filter */}
+          <div style={{ position: "relative" }}>
           <button
+            onClick={() => setFilterOpen((o) => !o)}
             style={{
               height: 36, padding: "0 12px",
               background: "white", border: "1px solid #E8E8E6",
@@ -237,8 +247,18 @@ export default function CalendarPage() {
             }}
           >
             <Filter size={13} style={{ color: "#A0A0A0" }} />
-            Filter
+            Filter{types.length < EVENT_TYPES.length ? ` · ${types.length}` : ""}
           </button>
+          <Popover open={filterOpen} onClose={() => setFilterOpen(false)}>
+            <p style={{ fontSize: 11, fontWeight: 500, color: "#A0A0A0", textTransform: "uppercase", letterSpacing: "0.06em", margin: "6px 10px 4px" }}>Event types</p>
+            {EVENT_TYPES.map((t) => (
+              <MenuCheck key={t} label={t} checked={types.includes(t)} onClick={() => setTypes(types.includes(t) ? types.filter((x) => x !== t) : [...types, t])} />
+            ))}
+            <div style={{ borderTop: "1px solid #F0F0EE", margin: "6px 0 0", padding: "6px 4px 2px" }}>
+              <button onClick={() => setTypes(EVENT_TYPES)} style={{ border: "none", background: "none", fontSize: 12, color: "#6A6A6A", cursor: "pointer", fontFamily: FONT, padding: "4px 6px" }}>Show all</button>
+            </div>
+          </Popover>
+          </div>
 
           {/* Month / Week toggle */}
           <div style={{
@@ -270,6 +290,7 @@ export default function CalendarPage() {
 
           {/* Add Event */}
           <button
+            onClick={() => setCreating(true)}
             style={{
               height: 36, padding: "0 14px",
               background: "#1A1A1A", border: "none",
@@ -526,6 +547,58 @@ export default function CalendarPage() {
           </div>
         </motion.div>
       </div>
+      <NewEventModal
+        key={`${selected}-${creating}`}
+        open={creating}
+        defaultDate={selected}
+        onClose={() => setCreating(false)}
+        onCreate={(ev) => {
+          setEvents((es) => [...es, ev]);
+          if (!types.includes(ev.type)) setTypes([...types, ev.type]);
+          setSelected(ev.date);
+          const d = parseDate(ev.date);
+          setYear(d.getFullYear()); setMonth(d.getMonth());
+          setCreating(false);
+          toast("Event added");
+        }}
+      />
     </div>
+  );
+}
+
+// ── New event modal ───────────────────────────────────────────────────────────
+
+function NewEventModal({ open, defaultDate, onClose, onCreate }: {
+  open: boolean; defaultDate: string; onClose: () => void; onCreate: (e: CalEvent) => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(defaultDate);
+  const [time, setTime] = useState("10:00");
+  const [type, setType] = useState<EventType>("Meeting");
+  const canSubmit = title.trim().length > 0 && !!date;
+
+  const submit = () => {
+    if (!canSubmit) return;
+    const [h, m] = time.split(":").map(Number);
+    const label = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+    onCreate({ id: `e-${Date.now()}`, title: title.trim(), date, time: label, type });
+  };
+
+  return (
+    <Modal
+      open={open}
+      title="Add Event"
+      onClose={onClose}
+      footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={submit} disabled={!canSubmit}>Add Event</PrimaryButton></>}
+    >
+      <Field label="Title">
+        <TextInput autoFocus placeholder="e.g. Design review" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+      </Field>
+      <Grid2>
+        <Field label="Date"><TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="Time"><TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
+      </Grid2>
+      <Field label="Type"><Select value={type} options={EVENT_TYPES} onChange={setType} /></Field>
+    </Modal>
   );
 }
