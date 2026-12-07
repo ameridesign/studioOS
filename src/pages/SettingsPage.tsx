@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { Modal, Field as KitField, TextInput, PrimaryButton, SecondaryButton, toast } from "../components/kit";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppearance, type Theme, type Density, type FontSize, type CornerStyle } from "../contexts/AppearanceContext";
 
@@ -64,9 +65,9 @@ function SaveButton({ label = "Save Changes" }: { label?: string }) {
   );
 }
 
-function GhostButton({ children, danger }: { children: React.ReactNode; danger?: boolean }) {
+function GhostButton({ children, danger, onClick }: { children: React.ReactNode; danger?: boolean; onClick?: () => void }) {
   return (
-    <button style={{ height: 36, padding: "0 16px", background: "white", border: `1px solid ${danger ? "#D0D0CE" : "#E8E8E6"}`, borderRadius: 12, color: danger ? "#C05040" : "#3A3A3A", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: FONT }}>
+    <button onClick={onClick} style={{ height: 36, padding: "0 16px", background: "white", border: `1px solid ${danger ? "#D0D0CE" : "#E8E8E6"}`, borderRadius: 12, color: danger ? "#C05040" : "#3A3A3A", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: FONT }}>
       {children}
     </button>
   );
@@ -398,6 +399,8 @@ function ProfilePanel() {
     email: "emirkan@studioos.io", timezone: "Europe/Istanbul",
     bio: "Independent product designer focused on design systems, interaction design, and calm software.",
   });
+  const [photo, setPhoto] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   function update(key: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setForm({ ...form, [key]: e.target.value });
@@ -406,12 +409,22 @@ function ProfilePanel() {
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <PanelHeader title="Profile" description="Your personal information visible to teammates." />
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 4 }}>
-        <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#1A1A1A", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ fontSize: 16, fontWeight: 600, color: "white", letterSpacing: "0.03em" }}>EE</span>
+        <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#1A1A1A", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          {photo ? <img src={photo} alt="Profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 16, fontWeight: 600, color: "white", letterSpacing: "0.03em" }}>EE</span>}
         </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) { setPhoto(URL.createObjectURL(f)); toast("Photo updated"); }
+          }}
+        />
         <div>
           <p style={{ fontSize: 14, fontWeight: 500, color: "#1A1A1A", margin: "0 0 3px" }}>Emirkan Erkara</p>
-          <button style={{ fontSize: 12, color: "#7A7A7A", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: FONT }}>Change photo</button>
+          <button onClick={() => fileRef.current?.click()} style={{ fontSize: 12, color: "#7A7A7A", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: FONT }}>Change photo</button>
         </div>
       </div>
       <Divider />
@@ -482,7 +495,7 @@ function WorkspacePanel() {
         <p style={{ fontSize: 12, color: "#A0A0A0", marginBottom: 14 }}>
           Deleting the workspace is irreversible. All projects, tasks, and files will be permanently removed.
         </p>
-        <GhostButton danger>Delete workspace</GhostButton>
+        <DeleteWorkspace />
       </div>
     </div>
   );
@@ -575,6 +588,11 @@ const SESSIONS = [
 
 function SecurityPanel() {
   const [twofa, setTwofa] = useState(false);
+  const [sessions, setSessions] = useState(SESSIONS);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const pwValid = pw.current.length > 0 && pw.next.length >= 8 && pw.next === pw.confirm;
+  const [pwChanged, setPwChanged] = useState(false);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
       <PanelHeader title="Security" description="Manage your password, 2FA, and active sessions." />
@@ -583,9 +601,22 @@ function SecurityPanel() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0", borderTop: "1px solid #F0F0EE" }}>
           <div>
             <p style={{ fontSize: 14, color: "#1A1A1A", margin: "0 0 2px" }}>Password</p>
-            <p style={{ fontSize: 12, color: "#A0A0A0", margin: 0 }}>Last changed 3 months ago</p>
+            <p style={{ fontSize: 12, color: "#A0A0A0", margin: 0 }}>{pwChanged ? "Changed just now" : "Last changed 3 months ago"}</p>
           </div>
-          <GhostButton>Change password</GhostButton>
+          <GhostButton onClick={() => { setPw({ current: "", next: "", confirm: "" }); setPwOpen(true); }}>Change password</GhostButton>
+          <Modal
+            open={pwOpen}
+            title="Change Password"
+            onClose={() => setPwOpen(false)}
+            footer={<><SecondaryButton onClick={() => setPwOpen(false)}>Cancel</SecondaryButton><PrimaryButton disabled={!pwValid} onClick={() => { setPwOpen(false); setPwChanged(true); toast("Password updated"); }}>Update Password</PrimaryButton></>}
+          >
+            <KitField label="Current password"><TextInput autoFocus type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></KitField>
+            <KitField label="New password"><TextInput type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></KitField>
+            <KitField label="Confirm new password"><TextInput type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></KitField>
+            <p style={{ fontSize: 12, color: pw.confirm && pw.next !== pw.confirm ? "#C05040" : "#9A9A9A", margin: "-6px 0 16px" }}>
+              {pw.confirm && pw.next !== pw.confirm ? "Passwords don't match." : "At least 8 characters."}
+            </p>
+          </Modal>
         </div>
       </div>
       <Divider />
@@ -599,7 +630,7 @@ function SecurityPanel() {
       <div>
         <SectionLabel>Active sessions</SectionLabel>
         <div style={{ border: "1px solid #EAEAE8", borderRadius: 12, overflow: "hidden", marginTop: 8 }}>
-          {SESSIONS.map((s, i) => (
+          {sessions.map((s, i) => (
             <div key={s.device}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", gap: 12 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -610,10 +641,10 @@ function SecurityPanel() {
                   <p style={{ fontSize: 12, color: "#A0A0A0", margin: "2px 0 0" }}>{s.location} · {s.time}</p>
                 </div>
                 {!s.current && (
-                  <button style={{ fontSize: 12, color: "#9A9A9A", background: "none", border: "none", cursor: "pointer", fontFamily: FONT, padding: "4px 8px" }}>Revoke</button>
+                  <button onClick={() => { setSessions(sessions.filter((x) => x.device !== s.device)); toast(`Signed out of ${s.device}`); }} style={{ fontSize: 12, color: "#9A9A9A", background: "none", border: "none", cursor: "pointer", fontFamily: FONT, padding: "4px 8px" }}>Revoke</button>
                 )}
               </div>
-              {i < SESSIONS.length - 1 && <div style={{ borderTop: "1px solid #F4F4F2" }} />}
+              {i < sessions.length - 1 && <div style={{ borderTop: "1px solid #F4F4F2" }} />}
             </div>
           ))}
         </div>
@@ -699,5 +730,26 @@ export default function SettingsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function DeleteWorkspace() {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  return (
+    <>
+      <GhostButton danger onClick={() => { setConfirm(""); setOpen(true); }}>Delete workspace</GhostButton>
+      <Modal
+        open={open}
+        title="Delete workspace?"
+        onClose={() => setOpen(false)}
+        footer={<><SecondaryButton onClick={() => setOpen(false)}>Cancel</SecondaryButton><PrimaryButton disabled={confirm !== "Studio OS"} onClick={() => { setOpen(false); toast("Demo mode: nothing was deleted"); }}>Delete permanently</PrimaryButton></>}
+      >
+        <p style={{ fontSize: 13, color: "#4A4A4A", lineHeight: 1.6, margin: "0 0 16px" }}>
+          All projects, tasks and files in <strong>Studio OS</strong> will be removed. Type the workspace name to confirm.
+        </p>
+        <KitField label="Workspace name"><TextInput autoFocus placeholder="Studio OS" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></KitField>
+      </Modal>
+    </>
   );
 }
