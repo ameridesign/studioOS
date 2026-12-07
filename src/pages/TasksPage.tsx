@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Plus, X, ChevronRight, LayoutList, LayoutGrid } from "lucide-react";
+import { Modal, Field, TextInput, TextArea, Select, Grid2, PrimaryButton, SecondaryButton, toast } from "../components/kit";
 
 const FONT =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -19,7 +20,7 @@ interface Task {
   description: string;
 }
 
-const tasks: Task[] = [
+const seedTasks: Task[] = [
   {
     id: "t1",
     title: "Finalize Atlas CRM handoff",
@@ -88,14 +89,10 @@ const tasks: Task[] = [
   },
 ];
 
-const priorityTasks: Task[] = [tasks[0], tasks[1], tasks[2], tasks[4]];
-
-const statusCounts: Record<Status, number> = {
-  "To Do": tasks.filter((t) => t.status === "To Do").length,
-  "In Progress": tasks.filter((t) => t.status === "In Progress").length,
-  "Review": tasks.filter((t) => t.status === "Review").length,
-  "Completed": tasks.filter((t) => t.status === "Completed").length,
-};
+const STATUSES: Status[] = ["To Do", "In Progress", "Review", "Completed"];
+const PRIORITIES: Priority[] = ["High", "Medium", "Low"];
+const PROJECTS = ["Atlas CRM", "Studio OS v2", "Mobile App", "Website Redesign"] as const;
+const OWNERS = ["Emirkan", "Farhan", "Mehdi", "Sarah"] as const;
 
 // ── Pill helpers ──────────────────────────────────────────────────────────────
 
@@ -133,7 +130,8 @@ function PriorityLabel({ priority }: { priority: Priority }) {
 
 // ── Task Drawer ───────────────────────────────────────────────────────────────
 
-function TaskDrawer({ task, onClose }: { task: Task | null; onClose: () => void }) {
+function TaskDrawer({ task, onClose, onUpdate }: { task: Task | null; onClose: () => void; onUpdate: (id: string, patch: Partial<Task>) => void }) {
+  const [editing, setEditing] = useState(false);
   return (
     <AnimatePresence>
       {task && (
@@ -203,9 +201,9 @@ function TaskDrawer({ task, onClose }: { task: Task | null; onClose: () => void 
               {/* Meta grid */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 24px", marginBottom: 24 }}>
                 {[
-                  { label: "Status",   value: <StatusPill status={task.status} /> },
-                  { label: "Priority", value: <PriorityLabel priority={task.priority} /> },
-                  { label: "Owner",    value: <span style={{ fontSize: 13, color: "#1A1A1A" }}>{task.owner}</span> },
+                  { label: "Status",   value: editing ? <Select value={task.status} options={STATUSES} onChange={(v) => onUpdate(task.id, { status: v })} /> : <StatusPill status={task.status} /> },
+                  { label: "Priority", value: editing ? <Select value={task.priority} options={PRIORITIES} onChange={(v) => onUpdate(task.id, { priority: v })} /> : <PriorityLabel priority={task.priority} /> },
+                  { label: "Owner",    value: editing ? <Select value={task.owner as (typeof OWNERS)[number]} options={OWNERS} onChange={(v) => onUpdate(task.id, { owner: v })} /> : <span style={{ fontSize: 13, color: "#1A1A1A" }}>{task.owner}</span> },
                   { label: "Due",      value: <span style={{ fontSize: 13, color: "#1A1A1A" }}>{task.dueDate}</span> },
                 ].map((row) => (
                   <div key={row.label}>
@@ -232,6 +230,11 @@ function TaskDrawer({ task, onClose }: { task: Task | null; onClose: () => void 
             {/* Footer */}
             <div style={{ padding: "14px 22px", borderTop: "1px solid #F0F0EE", display: "flex", gap: 8 }}>
               <button
+                onClick={() => {
+                  const done = task.status === "Completed";
+                  onUpdate(task.id, { status: done ? "To Do" : "Completed" });
+                  toast(done ? "Task reopened" : "Task marked complete");
+                }}
                 style={{
                   flex: 1, height: 36, borderRadius: 10,
                   background: "#1A1A1A", border: "none",
@@ -239,9 +242,10 @@ function TaskDrawer({ task, onClose }: { task: Task | null; onClose: () => void 
                   cursor: "pointer", fontFamily: FONT,
                 }}
               >
-                Mark Complete
+                {task.status === "Completed" ? "Reopen Task" : "Mark Complete"}
               </button>
               <button
+                onClick={() => { if (editing) toast("Changes saved"); setEditing(!editing); }}
                 style={{
                   height: 36, padding: "0 16px", borderRadius: 10,
                   background: "white", border: "1px solid #E8E8E6",
@@ -249,7 +253,7 @@ function TaskDrawer({ task, onClose }: { task: Task | null; onClose: () => void 
                   cursor: "pointer", fontFamily: FONT,
                 }}
               >
-                Edit
+                {editing ? "Done" : "Edit"}
               </button>
             </div>
           </motion.aside>
@@ -264,7 +268,15 @@ function TaskDrawer({ task, onClose }: { task: Task | null; onClose: () => void 
 export default function TasksPage() {
   const [search, setSearch] = useState("");
   const [listView, setListView] = useState(true);
-  const [selected, setSelected] = useState<Task | null>(null);
+  const [tasks, setTasks] = useState<Task[]>(seedTasks);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const selected = tasks.find((t) => t.id === selectedId) ?? null;
+  const setSelected = (t: Task | null) => setSelectedId(t ? t.id : null);
+  const updateTask = (id: string, patch: Partial<Task>) =>
+    setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const statusCounts = Object.fromEntries(STATUSES.map((s) => [s, tasks.filter((t) => t.status === s).length])) as Record<Status, number>;
+  const priorityTasks = tasks.filter((t) => t.owner === "Emirkan" || t.priority === "High").filter((t) => t.status !== "Completed").slice(0, 4);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -275,7 +287,7 @@ export default function TasksPage() {
         t.project.toLowerCase().includes(q) ||
         t.owner.toLowerCase().includes(q)
     );
-  }, [search]);
+  }, [search, tasks]);
 
   return (
     <div
@@ -346,6 +358,7 @@ export default function TasksPage() {
 
           {/* New task */}
           <button
+            onClick={() => setCreating(true)}
             style={{
               height: 36, padding: "0 14px",
               background: "#1A1A1A", border: "none",
@@ -388,8 +401,11 @@ export default function TasksPage() {
         ))}
       </motion.div>
 
+      {/* ── Board view ── */}
+      {!listView && <BoardView tasks={filtered} onOpen={setSelected} />}
+
       {/* ── Task list ── */}
-      <motion.div
+      {listView && <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15, duration: 0.26 }}
@@ -430,7 +446,7 @@ export default function TasksPage() {
             />
           ))
         )}
-      </motion.div>
+      </motion.div>}
 
       {/* ── My Priorities ── */}
       <motion.div
@@ -477,7 +493,12 @@ export default function TasksPage() {
         </div>
       </motion.div>
 
-      <TaskDrawer task={selected} onClose={() => setSelected(null)} />
+      <TaskDrawer key={selected?.id} task={selected} onClose={() => setSelected(null)} onUpdate={updateTask} />
+      <NewTaskModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreate={(t) => { setTasks((ts) => [t, ...ts]); setCreating(false); toast("Task created"); }}
+      />
     </div>
   );
 }
@@ -509,5 +530,98 @@ function TaskRow({ task, isLast, onClick }: { task: Task; isLast: boolean; onCli
       <PriorityLabel priority={task.priority} />
       <StatusPill status={task.status} />
     </div>
+  );
+}
+
+// ── Board view ────────────────────────────────────────────────────────────────
+
+function BoardView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24 }}
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+      style={{ marginBottom: 20 }}
+    >
+      {STATUSES.map((status) => {
+        const items = tasks.filter((t) => t.status === status);
+        return (
+          <div key={status} style={{ background: "#EFEFED", borderRadius: 18, padding: 10, minHeight: 120 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px 10px" }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "#1A1A1A" }}>{status}</span>
+              <span style={{ fontSize: 11, color: "#A0A0A0" }}>{items.length}</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {items.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => onOpen(t)}
+                  style={{
+                    textAlign: "left", background: "white", border: "1px solid #EAEAE8", borderRadius: 14,
+                    padding: "12px 14px", cursor: "pointer", fontFamily: FONT, transition: "border-color 0.1s",
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = "#C0C0BE"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#EAEAE8"; }}
+                >
+                  <p style={{ fontSize: 11, color: "#A0A0A0", margin: "0 0 4px" }}>{t.project}</p>
+                  <p style={{ fontSize: 13, fontWeight: 500, color: t.status === "Completed" ? "#A0A0A0" : "#1A1A1A", margin: "0 0 10px", lineHeight: 1.35, textDecoration: t.status === "Completed" ? "line-through" : "none" }}>{t.title}</p>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <PriorityLabel priority={t.priority} />
+                    <span style={{ fontSize: 11, color: "#8A8A8A", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.owner} · {t.dueDate}</span>
+                  </div>
+                </button>
+              ))}
+              {items.length === 0 && <p style={{ fontSize: 12, color: "#B0B0B0", textAlign: "center", padding: "14px 0", margin: 0 }}>No tasks</p>}
+            </div>
+          </div>
+        );
+      })}
+    </motion.div>
+  );
+}
+
+// ── New task modal ────────────────────────────────────────────────────────────
+
+function NewTaskModal({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (t: Task) => void }) {
+  const [title, setTitle] = useState("");
+  const [project, setProject] = useState<(typeof PROJECTS)[number]>(PROJECTS[0]);
+  const [owner, setOwner] = useState<(typeof OWNERS)[number]>(OWNERS[0]);
+  const [priority, setPriority] = useState<Priority>("Medium");
+  const [due, setDue] = useState("2026-03-20");
+  const [description, setDescription] = useState("");
+  const canSubmit = title.trim().length > 0;
+
+  const submit = () => {
+    if (!canSubmit) return;
+    const d = new Date(due + "T00:00:00");
+    onCreate({
+      id: `t-${Date.now()}`, title: title.trim(), project, owner, priority, status: "To Do",
+      dueDate: isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      description: description.trim() || "No description yet.",
+    });
+    setTitle(""); setDescription("");
+  };
+
+  return (
+    <Modal
+      open={open}
+      title="New Task"
+      onClose={onClose}
+      footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={submit} disabled={!canSubmit}>Create Task</PrimaryButton></>}
+    >
+      <Field label="Title">
+        <TextInput autoFocus placeholder="e.g. Review onboarding flow" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+      </Field>
+      <Grid2>
+        <Field label="Project"><Select value={project} options={PROJECTS} onChange={setProject} /></Field>
+        <Field label="Owner"><Select value={owner} options={OWNERS} onChange={setOwner} /></Field>
+        <Field label="Priority"><Select value={priority} options={PRIORITIES} onChange={setPriority} /></Field>
+        <Field label="Due date"><TextInput type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+      </Grid2>
+      <Field label="Description">
+        <TextArea placeholder="Optional" value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Field>
+    </Modal>
   );
 }
